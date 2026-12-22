@@ -1,0 +1,14 @@
+# Ship only extension bundles, documentation, and listing images.
+# Dependencies are bundled; package with --no-dependencies.
+**
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE
+!dist/extension.js
+!dist/webview.js
+!dist/webview.css
+!dist/THIRD_PARTY_NOTICES.txt
+!media/*.png
+!docs/*.md
+

@@ -1,0 +1,64 @@
+# Changelog
+
+All notable changes to MarkFlow are recorded here, newest first. Work in progress belongs in **Unreleased**. When the package version changes, move those entries into a dated version section and keep an empty **Unreleased** section for subsequent work.
+
+## Unreleased
+
+## [0.1.0] - 2026-12-22
+
+### Security
+
+- Use a patched minimatch dependency for the development-only VSIX packaging tool.
+
+### Added
+
+- A purple MarkFlow monogram icon for the extension and Marketplace listing.
+- Marketplace preview metadata under publisher `KennyGregory`, public repository/author links, and a screenshot-led README with setup instructions and current limitations.
+- VSIX packaging commands with publisher/version checks, an isolated local-preview package, an allowlist of shipped files, bundled third-party license notices, a repeatable desktop screenshot capture, and a release preparation guide.
+- Source-available licensing under MIT terms with the Commons Clause restriction on selling the software.
+- Code Spell Checker integration with spelling underlines and hover messages in Live Preview and Source, right-click/keyboard suggestions, and dictionary actions. Reading Mode remains free of spelling marks.
+- Real Code Spell Checker integration and webview tests, including CRLF ranges, corrections, dictionary updates and stale action rejection.
+- Wiki and relative Markdown note navigation with aliases, heading targets, filename labels without `.md`, missing-note creation, and dimmed unresolved links.
+- Workspace note/heading indexing and `[[` / heading autocomplete in both editing modes.
+- Automatic note-link updates for VS Code file/folder renames and moves, preserving aliases, heading fragments, code examples and unsaved edits; controlled by `markflow.links.autoUpdateOnRename`.
+- Editable filename title above rendered notes, larger and heavier than H1, with `.md` hidden. Enter/blur renames the file; Escape cancels; invalid names and collisions preserve the existing file.
+- Vertical indentation guides for nested unordered, ordered and task lists in Live Preview and Reading Mode.
+- Rendered YAML Properties panels with tags, list values, booleans and access to source editing.
+- Default and colored Markdown highlights plus constrained HTML text formatting in Reading Mode and standalone Live Preview paragraphs.
+- Added troubleshooting guidance for VS Code build tasks that cannot find npm in the login-shell PATH.
+- Documented the supplied Markdown and screenshot references, including the dark-theme palette and component rendering targets.
+- Initial desktop VS Code extension with Live Preview, Source, and Reading modes.
+- Basic Markdown Live Preview with source syntax revealed on active lines.
+- Clickable HTTP(S) links, including links whose label is the URL itself.
+- Collapsible headings and nested ordered lists, unordered lists, and checklists.
+- Interactive task checkboxes in Live Preview and Reading Mode.
+- Native document integration, queued edits, version checks, and conflicting-draft recovery.
+- Default-mode and line-number settings, toolbar controls, and mode commands.
+- Build tooling, development launch configuration, automated tests, and security checks.
+- Changelog tracking and version rollover instructions for contributors.
+
+### Changed
+
+- Live Preview reveals heading markers anywhere on the active heading line, list/task prefixes only near their markers, and inline formatting or links only within the focused span. Editing ordinary text keeps unrelated syntax rendered; clicking a bullet enters marker editing.
+- Line numbers use smaller muted gray text, right alignment, and a clean gutter with more breathing room beside the content.
+- Source Mode uses neutral text, gray syntax markers and checkbox brackets, and clearly sized headings instead of saturated default token colors.
+- Replaced filled folding triangles with compact, lightly stroked chevrons with subtly rounded corners in both Live Preview and Reading Mode; click targets retain their original size.
+- Expanded folding chevrons appear only on hover or keyboard focus; collapsed chevrons stay visible in the accent color. Clicking the text does not toggle folding.
+- Applied the supplied dark rendering palette, a shared six-level heading scale in Live Preview and Reading Mode, and consistent folding gutter spacing.
+- Positioned the line-numbers checkbox on the left and mode buttons on the right of the toolbar.
+- Updated documentation to distinguish verified implementation from planned features.
+
+### Fixed
+
+- Collapsed unordered bullets and ordered list numbers now match the accent chevron in Live Preview and Reading; expanding restores gray markers.
+- Visible checkbox brackets in Live Preview use readable gray text for both unchecked and checked task syntax.
+- Link clicks open once: handled clicks no longer bubble into VS Code's native webview navigation, and modifier clicks on rendered anchors do not also trigger source navigation.
+- Bare HTTP(S) URLs now open when clicked in rendered views and with Ctrl/Cmd+Click in source; Markdown link labels retain inline-code formatting and remain clickable.
+- Live Preview link labels and URLs use readable lavender instead of dark blue, with muted syntax delimiters and external-link indicators.
+- Unordered lists now show bullet dots in Live Preview, with consistent nesting indentation and no extra bullet before task checkboxes.
+- Removed unintended heading underlines, aligned heading text independently of fold controls, and added spacing between consecutive headings.
+- Newly opened webviews request fresh scripts and styles so cached assets do not retain older rendering.
+- Enabled GFM strikethrough in the editor.
+- Excluded YAML frontmatter from Markdown heading and list analysis.
+- False conflict warnings caused by save/dirty notifications and acknowledgement timing during typing.
+- Invisible editing cursor in dark themes; cursor colors now follow the theme with an editor-text fallback.

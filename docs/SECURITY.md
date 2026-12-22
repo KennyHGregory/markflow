@@ -1,0 +1,59 @@
+# MarkFlow – Security & Testing Guide
+
+## Commands
+
+Run from the repository root with Node.js 24 LTS and installed dependencies.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run typecheck` | Strict TypeScript checks |
+| `npm run build` | Bundle extension host and webview separately with esbuild |
+| `npm test` | Vitest tests for Markdown structure, rendering safety, CodeMirror, and synchronization |
+| `npm run lint` | ESLint, TypeScript rules and compatible security-plugin rules |
+| `npm audit --omit=dev --audit-level=moderate` | Check shipped runtime dependencies for known advisories |
+| `npm run security` | Lint, unit/component tests, runtime dependency audit |
+| `npm audit --audit-level=moderate` | Also audit development dependencies, including the packaging tool |
+| `npm run package:list` | Inspect the VSIX file allowlist before packaging |
+| `npm run test:integration` | Build and run a VS Code desktop smoke test; downloads a test VS Code unless an executable is supplied |
+| `npm run test:browser` | Build and exercise the webview in headless Chromium; requires a browser executable |
+| `npm run test:vscode-ui` | Verify headings, filename-title rename and incoming link updates, wiki navigation, heading reveal and missing-note creation in a real desktop webview; requires `MARKFLOW_VSCODE_EXECUTABLE` |
+| `npm run test:spelling` | Real Code Spell Checker diagnostics, corrections, CRLF offsets, stale action rejection and dictionary updates in a temporary workspace |
+| `npm run test:spelling-ui` | Real spelling UI in both editing modes, correction/dictionary menus, and absence of spelling marks in Reading Mode |
+
+Set `MARKFLOW_VSCODE_EXECUTABLE` to a VS Code executable to reuse an installation. Set `MARKFLOW_CHROME_EXECUTABLE` to a Chrome/Chromium executable for browser tests. For example on macOS:
+
+```sh
+MARKFLOW_VSCODE_EXECUTABLE="/Applications/Visual Studio Code.app/Contents/MacOS/Code" npm run test:integration
+MARKFLOW_CHROME_EXECUTABLE="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run test:browser
+MARKFLOW_VSCODE_EXECUTABLE="/Applications/Visual Studio Code.app/Contents/MacOS/Code" npm run test:vscode-ui
+```
+
+Browser screenshots go to ignored `test-results/`. Desktop tests use an isolated `.vscode-test/` profile. They do not use the user's installed extensions. The browser harness simulates host messages; it is not a substitute for full desktop interaction testing.
+
+Spelling tests require `MARKFLOW_CSPELL_PATH` pointing to an installed Code Spell Checker directory; the harness copies it into an ignored extension directory and uses temporary profiles/workspaces so dictionary actions do not change personal settings. See [SPELLING.md](SPELLING.md).
+
+## Implemented controls
+
+- **Webview CSP:** [MarkFlowEditorProvider.ts](../src/extension/MarkFlowEditorProvider.ts) uses `default-src 'none'`, a per-webview random script nonce, local bundled resources, and no image or remote-script loading. Inline styles are permitted for CodeMirror's dynamic layout.
+- **Rendering:** Note HTML is parsed and then sanitized through a fixed tag/attribute allowlist in [sanitize.ts](../src/webview/sanitize.ts). DOMPurify removes scripts, event handlers, forms, images, iframes and unsafe URLs. CSS is limited to validated colors, bounded lengths, basic font families, alignment, padding and border radius; URL-bearing styles, positioning and arbitrary properties are discarded. Both Reading Mode and HTML/highlight Live Preview widgets use this path. Properties use DOM text nodes, and YAML alias expansion is disabled.
+- **Navigation:** HTTP(S) destinations open externally. Wiki and relative Markdown links resolve within the current workspace folder (or the current file's folder for standalone notes). Host-side lexical and canonical path checks reject traversal, symlink escapes and dangling symlinks; arbitrary file URIs, commands and scripts remain blocked. Note metadata sent to the webview contains relative filenames and headings only.
+- **Note creation:** Missing notes require workspace trust and use VS Code file creation with overwrite disabled, validated filename components and parent-directory containment. Existing notes are opened without replacing their contents. Explicit heading requests initialize newly created notes; missing headings in existing notes only show a message.
+- **Message validation:** The host validates incoming message types and fields. Clients cannot select another document to edit; each panel is bound to its own document.
+- **Document edits:** Version checks reject stale snapshots. Conflicting local text remains available until the user saves a draft copy in an untitled Markdown document. Save/dirty events without text changes are filtered, and duplicate snapshots or echoes of pending edits do not overwrite queued typing or raise false conflicts. The edit lock is released before acknowledgement delivery so the next queued request can proceed. Desktop regression tests cover that delivery race and verify that actual stale edits still reject. No automatic overwrite/rebase is attempted.
+- **Dependencies:** `package-lock.json` is tracked. Dependencies and generated bundles are ignored in Git. Security rules for unsafe regexes remain enabled; the object-injection heuristic is disabled because parser arrays and text offsets use numeric indexing.
+- **Packaging:** The VSIX uses an explicit file allowlist and `--no-dependencies` because esbuild bundles runtime dependencies. Source maps, test harnesses, local profiles, reference screenshots, and development dependencies are excluded. Builds generate `dist/THIRD_PARTY_NOTICES.txt` from bundled dependency licenses. The development-only `@vscode/vsce` dependency overrides minimatch to a patched 11.x version; validate packaging and both audits when updating this override.
+- **Spelling:** Diagnostics are restricted to Code Spell Checker and the bound document. The host retains code actions and sends opaque IDs/titles to the webview, validating URI, document version and exact word before application. Webview messages cannot specify arbitrary commands or edits. Corrections and dictionary changes use trusted provider actions. Reading Mode does not render spelling marks, and browser spellcheck is disabled on its surface.
+
+Filename-title renames are limited to the bound local file's existing folder. The host rejects paths, control characters, reserved filenames and overlong names, retains the Markdown extension, and uses VS Code's file operation with overwrite disabled. Pending text edits drain before a rename; collision, unsaved-text preservation and subsequent edits have desktop regression coverage. In trusted workspaces, the default-enabled rename-link setting adds parser-derived WorkspaceEdits before VS Code file operations, excluding YAML, code and ambiguous/unresolved targets. Updated reference documents retain normal save/dirty behavior.
+
+## Planned controls
+
+Attachment writes are not implemented. Their path containment, symlink behavior, binary payload limits, and workspace trust restrictions must be designed and tested before adding those operations. KaTeX and other rich renderers will require bundled local assets and their own safety tests.
+
+## Current validation
+
+The current milestone passes type checking, bundling, lint, unit/component tests, real-browser interaction checks, and the macOS desktop activation/document lifecycle smoke test. Both the full dependency audit and runtime-only audit reported zero known vulnerabilities at validation time. This does not establish that the extension is vulnerability-free.
+
+Release preparation also verified the local-preview VSIX's file inventory and isolated installation. A separate test driver activated the installed extension, exercised all modes, and saved a task edit. Automatic first-open editor selection remains a release check; see [RELEASING.md](RELEASING.md).
+
+Native Chromium/OS spelling, platform coverage beyond macOS, and complete desktop save/undo/redo interactions remain unverified. The Code Spell Checker bridge has real extension and webview coverage. See [FEATURES.md](FEATURES.md) for feature status and limits.
