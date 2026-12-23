@@ -176,3 +176,41 @@ body.vscode-dark .highlight-purple { background: #443b5e; }
 .property-chip { border-radius: 4px; padding: 0 3px; }
 kbd { font: .9em var(--vscode-editor-font-family, monospace); background: var(--mf-code); padding: 2px 5px; border-radius: 4px; }
 @media (max-width: 550px) { main { padding: 12px 24px; } header { flex-wrap: wrap; } }
+
+/* File embeds keep media out of the note's free-form HTML surface. */
+.mf-embed { display: inline-flex; vertical-align: top; flex-direction: column; width: 100%; max-width: 100%; margin: 8px 0; color: inherit; font: inherit; }
+.mf-embed.mf-embed-card { border: 1px solid var(--mf-border); border-radius: 8px; overflow: hidden; background: var(--mf-background); color: var(--mf-text); font-size: 14px; line-height: 1.5; }
+.mf-embed-header { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--mf-border); color: var(--mf-muted); font-size: 12px; }
+.mf-embed-header > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mf-embed-header button { font-size: 11px; white-space: nowrap; color: var(--mf-link); }
+.mf-embed-status { display: block; padding: 12px; color: var(--mf-muted); }
+.mf-embed-media { display: block; max-width: 100%; object-fit: contain; align-self: flex-start; }
+.mf-embed :is(audio, video) { width: 100%; }
+.mf-embed-note { display: block; max-height: 600px; overflow: auto; }
+.mf-embed-note :is(h1,h2,h3,h4,h5,h6) { font-size: 1.15em; line-height: 1.4; margin: 1em 0 .5em; }
+.mf-embed-pdf { display: flex; position: relative; flex-direction: column; height: auto; min-height: 160px; overflow: hidden; border-radius: 5px; background: var(--mf-code); font: 13px/1.4 var(--vscode-font-family, system-ui, sans-serif); }
+.mf-pdf-controls { display: flex; flex-shrink: 0; align-items: center; flex-wrap: wrap; gap: 4px; padding: 7px; border-bottom: 1px solid var(--mf-border); }
+.mf-embed-pdf button { color: inherit; border-radius: 4px; }
+.mf-pdf-controls button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 5px; }
+.mf-pdf-controls svg { width: 20px; height: 20px; }
+.mf-embed-pdf button:hover:not(:disabled) { background: var(--vscode-toolbar-hoverBackground, #8883); }
+.mf-embed-pdf :is(button,input,select):focus-visible { outline: 1px solid var(--vscode-focusBorder, var(--mf-link)); outline-offset: -1px; }
+.mf-embed-pdf button:disabled { opacity: .35; }
+.mf-pdf-controls :is(input,select) { color: inherit; background: var(--vscode-input-background, #8882); border: 1px solid var(--mf-border); border-radius: 4px; height: 30px; box-sizing: border-box; font: inherit; }
+.mf-pdf-controls input { width: 54px; padding: 3px; text-align: center; }
+.mf-pdf-controls select { width: 106px; margin-right: auto; }
+.mf-pdf-count { white-space: nowrap; }
+.mf-pdf-body { display: flex; flex: none; width: 100%; aspect-ratio: 8.5 / 11; contain: size; min-height: 0; min-width: 0; overflow: hidden; }
+.mf-pdf-fixed-height .mf-pdf-body { flex: 1; aspect-ratio: auto; }
+.mf-pdf-viewport { display: block; flex: 1; min-width: 0; overflow: auto; overscroll-behavior: contain; }
+.mf-pdf-stage { display: flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 12px; width: max-content; min-width: 100%; min-height: 100%; }
+.mf-embed-pdf canvas { display: block; flex-shrink: 0; max-width: none; background: white; box-shadow: 0 1px 5px #0003; }
+.mf-pdf-pages { display: flex; flex-direction: column; width: 95px; flex-shrink: 0; overflow: auto; border-right: 1px solid var(--mf-border); padding: 4px; box-sizing: border-box; }
+.mf-pdf-pages button { padding: 8px 4px; flex-shrink: 0; font: inherit; white-space: nowrap; }
+.mf-pdf-pages [aria-current] { background: var(--vscode-list-activeSelectionBackground, #8884); color: var(--vscode-list-activeSelectionForeground, inherit); }
+.mf-pdf-menu { position: absolute; right: 6px; top: 45px; z-index: 2; padding: 5px; border: 1px solid var(--mf-border); border-radius: 5px; background: var(--mf-background); box-shadow: 0 3px 12px #0004; }
+.mf-pdf-menu button { display: block; width: 100%; padding: 7px 12px; text-align: left; font: inherit; }
+.mf-pdf-status { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mf-embed-pdf [hidden] { display: none; }
+
+.mf-embed-pdf[aria-busy="true"] .mf-pdf-status { top: 50%; left: 0; width: 100%; height: auto; clip-path: none; text-align: center; color: var(--mf-muted); }

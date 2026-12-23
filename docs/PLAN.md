@@ -6,7 +6,7 @@
 
 **Progress:** The initial desktop foundation has been built: three modes, versioned document synchronization, basic Live Preview, HTTP(S) hyperlinks, heading/list folding, task checkboxes, line-number configuration, YAML Properties display, highlights and constrained HTML text formatting. Dark content styling now follows the supplied references. Automated component/browser checks and a macOS desktop activation/document smoke test pass. Windows/Linux and full desktop editing lifecycle verification remain pending. [FEATURES.md](FEATURES.md) is the source of truth for implemented behavior; requirements below describe the target product.
 
-The rendered views also include an editable filename title above Properties/content. Renaming uses a validated same-folder VS Code file operation after pending text edits complete; the title is independent of Markdown headings and YAML properties. Note links now include workspace indexing, wiki/relative navigation, aliases, heading targets, autocomplete, safe missing-note creation, and link updates during VS Code renames/moves. Attachments now support clipboard-file/image saving, drag-and-drop and a file picker, configurable storage defaulting to a local `attachments` subfolder, workspace-wide unique filenames, and filename-only wiki links. Wiki autocomplete includes other regular files of every type, excludes the current file, accepts Enter/Tab, filters by filename or path, and uses a compact filename/folder menu. See [NOTE_LINKS.md](NOTE_LINKS.md) and [FEATURES.md](FEATURES.md) for scope and verification limits.
+The rendered views also include an editable filename title above Properties/content. Renaming uses a validated same-folder VS Code file operation after pending text edits complete; the title is independent of Markdown headings and YAML properties. Note links now include workspace indexing, wiki/relative navigation, aliases, heading targets, autocomplete, safe missing-note creation, and link updates during VS Code renames/moves. Attachments now support clipboard-file/image saving, drag-and-drop and a file picker, configurable storage defaulting to a local `attachments` subfolder, workspace-wide unique filenames, and filename-only wiki links/embeds. Local image, audio/video, PDF and note/heading previews are implemented. Wiki autocomplete includes other regular files of every type, excludes the current file, accepts Enter/Tab, filters by filename or path, and uses a compact filename/folder menu. See [NOTE_LINKS.md](NOTE_LINKS.md) and [FEATURES.md](FEATURES.md) for scope and verification limits.
 
 ---
 
@@ -45,11 +45,12 @@ Standard CommonMark / GFM plus Obsidian-flavored extensions:
 - Support for custom CSS snippets (optional / later phase).
 
 ### 1.5 Attachments & Pasted Media
-- **Implemented:** Paste clipboard files/images exposed to the webview, drop files onto an open editing-mode note, or use **Attach files** to copy files and insert filename-only wiki links such as `[[report.pdf]]`.
+- **Implemented:** Paste clipboard files/images exposed to the webview, drop files onto an open editing-mode note, or use **Attach files** to copy files and insert filename-only wiki references such as `![[report.pdf]]`.
 - **Implemented storage:** Workspace root, specified workspace-relative folder, current note folder, or a subfolder under the note folder. The default is a subfolder named `attachments`.
 - **Implemented collision handling:** Scan filenames across the current workspace folder recursively, compare case-insensitively, and add numeric suffixes. Concurrent MarkFlow imports are serialized per root. Filename links resolve within that same tree; existing duplicates show a picker.
 - **Verification limits:** Storage, payload, path/symlink and simulated drop/paste tests pass. Native desktop import/picker checks remain pending. See [FEATURES.md](FEATURES.md).
-- **Still planned:** Inline image previews, image/wiki embeds, attachment rename-link updates and selectable link formats.
+- **Implemented embeds:** Images with sizing, audio/video, PDF pages with proportional whole-page fit, zoom that preserves viewer size, page entry/list/navigation, rotation, Open file and source controls, Markdown notes/heading sections and local Markdown images in rendered modes. Supported imports use `![[filename]]`. See [EMBEDS.md](EMBEDS.md).
+- **Still planned:** Nested/block/canvas/search embeds, remote images, attachment rename-link updates, PDF text selection/search/annotations and selectable link formats.
 
 ### 1.6 Wiki Links & Navigation
 - **Implemented:** Wiki/Markdown note navigation, aliases, heading targets, safe missing-note creation and note-reference updates during VS Code renames/moves.
@@ -71,7 +72,7 @@ Standard CommonMark / GFM plus Obsidian-flavored extensions:
 
 1. Continue full desktop lifecycle validation and cross-platform spelling checks. Code Spell Checker diagnostics, hovers, replacements and dictionary actions are implemented in editing modes.
 2. Note-link enhancements: hover previews, reference-style links, heading-rename updates and cross-workspace-folder support. Workspace indexing, wiki links, heading targets, missing-note creation and file-rename updates are implemented.
-3. Attachment previews and embeds. Clipboard-file/image saving, drop/picker imports, configurable storage and path/payload safeguards are implemented using filename-only wiki file links; inline image rendering remains pending.
+3. Embed enhancements: nested/block/canvas/search embeds, remote resources and attachment rename-link updates. Local images/audio/video/PDFs and Markdown note/heading embeds, previewable-file import syntax and file/path completion are implemented.
 4. Rich Live Preview blocks, selectable themes, callouts, direct property-field editing, and offline math. Properties display, highlights and constrained HTML formatting have already been added in response to showcase rendering feedback.
 
 ### Additional implemented features
@@ -79,14 +80,14 @@ Standard CommonMark / GFM plus Obsidian-flavored extensions:
 - Editable filename title, YAML Properties display/source editing, highlights and constrained HTML text formatting.
 - Wiki/Markdown note navigation, heading targets, indexing, safe creation and note-reference updates during VS Code file/folder renames.
 - All-file wiki autocomplete excluding the current file, filename/path filtering, Enter/Tab acceptance, and the compact filename/folder popup.
-- Attachment paste/drop/picker imports, four storage choices with an `attachments` subfolder default, workspace-wide filename collision handling, filename-only wiki links and basename lookup.
+- Attachment paste/drop/picker imports, four storage choices with an `attachments` subfolder default, workspace-wide filename collision handling, filename-only wiki links/embeds, basename lookup, and local media/PDF/note previews.
 - Code Spell Checker diagnostics, suggestion menus, corrections and dictionary actions in editing modes.
 
 Implemented does not imply complete platform or native-interaction verification. The verification columns in [FEATURES.md](FEATURES.md) record those limits.
 
 ### Remaining MVP targets
 
-- Image previews and `![[image.png|width]]` embeds; attachment rename-link updates and link-style selection.
+- Nested/block/canvas/search embeds, remote images, PDF text selection/search/annotations, attachment rename-link updates and link-style selection.
 - Rich Live Preview parity for tables, blockquotes, code cards and horizontal rules.
 - Hidden/dimmed `%%comments%%` and other unfinished syntax described in [FEATURES.md](FEATURES.md).
 - Selectable theme presets and the proposed theme setting.
@@ -96,7 +97,7 @@ Implemented does not imply complete platform or native-interaction verification.
 - **Callouts / Admonitions:** `> [!NOTE]`, `> [!WARNING]`, collapsible callouts (`> [!INFO]-`)
 - **Frontmatter / Properties:** Properties display is implemented; direct field editing remains planned
 - **Backlinks Panel:** Sidebar view showing all notes linking to the active note
-- **Rich Extensions:** `#tags` styling/search, Note Embeds (`![[Note]]`), LaTeX Math (`$...$`), Mermaid diagrams
+- **Rich Extensions:** `#tags` styling/search, Nested/block note embeds, LaTeX Math (`$...$`), Mermaid diagrams
 
 ### Future Roadmap
 - **Daily Notes & Templates:** Command to open/create today's note from a template
@@ -122,14 +123,15 @@ The installed Code Spell Checker extension is the spelling engine. MarkFlow uses
 2. **Native Chromium Spellcheck (experimental, deferred):** Evaluate desktop support before enabling it; scope it off inside code/URLs if supported. Code Spell Checker remains the accepted baseline.
 
 ### 3.3 Links & Attachments
-- **Implemented wiki links:** `[[Note]]`, `[[Note|Alias]]`, `[[Note#Heading]]` and attachment links such as `[[report.pdf]]`. Image/wiki-embed rendering and selectable link formats remain planned.
+- **Implemented wiki links:** `[[Note]]`, `[[Note|Alias]]`, `[[Note#Heading]]` and attachment links such as `[[report.pdf]]`. Local file/note embed rendering is implemented; nested/block/canvas/search embeds and selectable link formats remain planned.
 - **Link Resolution & Auto-Update:**
   - Implemented: a Markdown note/heading index plus a trusted host-side list of regular files for completion. Non-Markdown file contents are not read for indexing. Relative paths refresh on file creation/deletion/rename events. Filename/path queries narrow the popup; current-file suggestions are excluded.
   - Implemented: `vscode.workspace.onWillRenameFiles` supplies text edits before VS Code file/folder renames and moves. Wiki, note-embed and inline Markdown destinations preserve labels/fragments and use rewritten relative paths. The filesystem index refreshes afterward. This includes title-field renames; external filesystem renames only refresh the index.
   - Host-side scope and realpath checks constrain local note navigation/creation. Missing notes use WorkspaceEdit creation without overwrite and require workspace trust. The webview receives relative filenames/headings, not arbitrary filesystem authority.
 - **Attachments:**
-  - Implemented: clipboard files/images exposed to the webview, file drops and a host file picker copy attachments into configurable folders and insert filename-only wiki file links. The default is an `attachments` subfolder beside the note. Host-side trust, containment, exclusive writes and payload limits apply.
-  - Pending: inline image previews, wiki embeds and link-style selection.
+  - Implemented: clipboard files/images exposed to the webview, file drops and a host file picker copy attachments into configurable folders and insert filename-only wiki embeds for previewable files and wiki links for other files. The default is an `attachments` subfolder beside the note. Host-side trust, containment, exclusive writes and payload limits apply.
+  - Implemented: host-derived embed references, isolated temporary preview-directory grants for validated media copies, image/audio/video/PDF previews, read-only Markdown note/heading previews, local Markdown images and `![[` completion. PDF.js worker/font/decoding assets are bundled locally. See [EMBEDS.md](EMBEDS.md).
+  - Pending: nested/block/canvas/search embeds, remote images, PDF text selection/search/annotations, attachment rename-link updates and link-style selection.
 
 ### 3.4 Synchronization and tooling
 

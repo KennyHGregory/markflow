@@ -15,11 +15,11 @@ it('suggests other notes without the current file, and keeps note headings', () 
   expect(complete('[[Source')?.options.some(item => item.label === 'Source.md')).toBe(false);
   expect(complete('[[Note#He')?.options.map(item => item.label)).toEqual(['Heading one']);
 });
-it('does not suggest links in code, YAML, embeds, or alias text', () => {
+it('does not suggest links in code, YAML, or alias text', () => {
   expect(complete('`[[No]]`', 5)).toBeNull();
   expect(complete('```\n[[No\n```', 8)).toBeNull();
   expect(complete('---\ntitle: [[No\n---', 14)).toBeNull();
-  expect(complete('![[No')).toBeNull();
+  expect(complete('![[No')?.options.map(item => item.label)).toEqual(['Note.md']);
   expect(complete('[[Note|Alias')).toBeNull();
 });
 it('includes other file types and excludes the current file from both index sources', () => {

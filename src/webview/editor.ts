@@ -1,6 +1,8 @@
+import { wikiEmbed, markdownImage, type EmbedReference } from '../shared/embeds';
+import { createEmbed, embedResource, disposeEmbed, hydrateEmbeds } from './embeds';
 import { attachmentHref } from '../shared/attachments';
-import { EditorState, StateEffect, StateField, type Extension } from '@codemirror/state';
-import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
+import { EditorState, EditorSelection, Prec, StateEffect, StateField, type Extension } from '@codemirror/state';
+import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
 import { analyze } from '../shared/markdown';
 import type { Mode } from '../shared/protocol';
@@ -25,6 +27,7 @@ class InlinePreviewWidget extends WidgetType {
     const element = document.createElement(this.block ? 'div' : 'span');
     element.className = 'inline-preview'; element.innerHTML = this.html;
     decorateNoteAnchors(element, this.noteExists);
+    hydrateEmbeds(element, this.open);
     element.addEventListener('mousedown', event => {
       if (!(event instanceof MouseEvent)) return;
       const link = (event.target as Element).closest('a');
@@ -38,6 +41,14 @@ class InlinePreviewWidget extends WidgetType {
     });
     return element;
   }
+  ignoreEvent() { return true; }
+}
+class EmbedWidget extends WidgetType {
+  readonly resource;
+  constructor(readonly ref: EmbedReference, readonly from: number, readonly open: (href: string) => void) { super(); this.resource = embedResource(ref.key); }
+  eq(other: EmbedWidget) { return this.ref.key === other.ref.key && this.resource === other.resource && this.from === other.from; }
+  toDOM(view: EditorView) { return createEmbed(this.ref, this.open, () => { view.dispatch({ selection: { anchor: this.from }, scrollIntoView: true }); view.focus(); }, this.resource); }
+  destroy(dom: HTMLElement) { disposeEmbed(dom); }
   ignoreEvent() { return true; }
 }
 class ButtonWidget extends WidgetType {
@@ -192,6 +203,14 @@ export function previewExtension(actions: EditorActions): Extension {
       if (node.name !== 'Document' && properties && node.from < properties.to) return false;
       const line = state.doc.lineAt(node.from);
       if (hiddenLine(line.number - 1)) return false;
+      if (node.name === 'WikiEmbed' || node.name === 'Image') {
+        const raw = state.doc.sliceString(node.from, node.to);
+        const url = node.node.getChild('URL');
+        const ref = node.name === 'WikiEmbed' ? wikiEmbed(raw) : url ? markdownImage(raw, state.doc.sliceString(url.from, url.to).replace(/^<|>$/g, ''), raw.slice(2, raw.indexOf(']'))) : undefined;
+        const focused = active(node.from, node.to) || state.selection.ranges.some(range => range.head === node.from || range.head === node.to);
+        if (ref && !focused) add(node.from, node.to, Decoration.replace({ block: node.from === line.from && node.to === line.to, widget: new EmbedWidget(ref, node.from, actions.open) }));
+        return false;
+      }
       if (node.name === 'WikiLink') {
         const link = wikiLink(state.doc.sliceString(node.from, node.to));
         if (!link) return false;
@@ -250,7 +269,7 @@ export function previewExtension(actions: EditorActions): Extension {
     } });
     return Decoration.set(decorations.map(item => item.decoration.range(item.from, item.to)), true);
   }
-  return StateField.define<DecorationSet>({
+  const field = StateField.define<DecorationSet>({
     create: build,
     update(value, transaction) {
       if (transaction.docChanged) {
@@ -263,4 +282,32 @@ export function previewExtension(actions: EditorActions): Extension {
     },
     provide: field => EditorView.decorations.from(field)
   });
+  const enterEmbed = (view: EditorView, forward: boolean, extend = false): boolean => {
+    if (actions.mode() !== 'livePreview' || view.state.selection.ranges.length !== 1) return false;
+    const range = view.state.selection.main;
+    if (!extend && !range.empty) return false;
+    const line = view.state.doc.lineAt(range.head);
+    const number = line.number + (forward ? 1 : -1);
+    if (number < 1 || number > view.state.doc.lines) return false;
+    const next = view.state.doc.line(number);
+    let embed: { from: number; to: number } | undefined;
+    view.state.field(field).between(next.from, next.to, (from, to, decoration) => {
+      if (decoration.spec.widget instanceof EmbedWidget && !view.state.doc.sliceString(next.from, from).trim()) embed = { from, to };
+    });
+    if (!embed) return false;
+    // Let wrapped rows within the current text line retain ordinary vertical
+    // movement; intervene only when the visual move would enter/skip the embed.
+    const moved = view.moveVertically(range, forward);
+    if (forward ? moved.head < next.from : moved.head > next.to) return false;
+    const head = Math.max(embed.from, Math.min(next.from + range.head - line.from, embed.to));
+    const selection = extend ? EditorSelection.range(range.anchor, head, moved.goalColumn) : EditorSelection.cursor(head, forward ? 1 : -1, undefined, moved.goalColumn);
+    view.dispatch({ selection, scrollIntoView: true, userEvent: extend ? 'select.extend' : 'select' });
+    return true;
+  };
+  return [field, Prec.high(keymap.of([
+    { key: 'ArrowDown', run: view => enterEmbed(view, true) },
+    { key: 'ArrowUp', run: view => enterEmbed(view, false) },
+    { key: 'Shift-ArrowDown', run: view => enterEmbed(view, true, true) },
+    { key: 'Shift-ArrowUp', run: view => enterEmbed(view, false, true) }
+  ]))];
 }

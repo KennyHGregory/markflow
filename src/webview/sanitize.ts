@@ -32,7 +32,7 @@ DOMPurify.addHook('afterSanitizeAttributes', node => {
 export function sanitize(html: string): string {
   return DOMPurify.sanitize(html, {
     ALLOWED_TAGS: ['p', 'div', 'span', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'em', 's', 'del', 'mark', 'u', 'small', 'sub', 'sup', 'kbd', 'code', 'pre', 'blockquote', 'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'a'],
-    ALLOWED_ATTR: ['href', 'title', 'style', 'class', 'start', 'align', 'data-line'],
+    ALLOWED_ATTR: ['href', 'title', 'style', 'class', 'start', 'align', 'data-line', 'data-mf-embed'],
     ALLOW_DATA_ATTR: false
   });
 }

@@ -8,6 +8,8 @@
 !dist/extension.js
 !dist/webview.js
 !dist/webview.css
+!dist/pdf.worker.min.mjs
+!dist/pdf-assets/**
 !dist/THIRD_PARTY_NOTICES.txt
 !media/*.png
 !docs/*.md

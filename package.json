@@ -160,7 +160,9 @@
     "test:browser": "npm run build && node scripts/test-browser.mjs",
     "test:vscode-ui": "npm run build && node scripts/test-vscode-ui.mjs",
     "test:spelling": "npm run build && node scripts/test-spelling.mjs",
-    "test:spelling-ui": "npm run build && node scripts/test-spelling-ui.mjs"
+    "test:spelling-ui": "npm run build && node scripts/test-spelling-ui.mjs",
+    "test:embeds": "npm run build && node scripts/test-embeds.mjs",
+    "test:embeds-ui": "npm run build && node scripts/test-embeds-ui.mjs"
   },
   "overrides": {
     "@vscode/vsce": {
@@ -180,6 +182,7 @@
     "dompurify": "^3.2.0",
     "markdown-it": "^14.1.0",
     "markdown-it-mark": "^4.0.0",
+    "pdfjs-dist": "^6.5.438",
     "yaml": "^2.9.1"
   },
   "devDependencies": {

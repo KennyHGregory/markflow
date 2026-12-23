@@ -11,14 +11,14 @@ export function decorateNoteAnchors(root: HTMLElement, exists?: (href: string) =
   }
 }
 
-export function renderReading(text: string): string {
+export function renderReading(text: string, embeds = true): string {
   // Source attributes come from trusted parser maps, never from note HTML.
-  const tokens = markdown.parse(markdownBody(text), {});
+  const tokens = markdown.parse(markdownBody(text), { disableEmbeds: !embeds });
   for (const token of tokens) {
     if (token.map && token.nesting === 1) token.attrSet('data-line', String(token.map[0]));
   }
   const properties = frontmatter(text);
-  return (properties ? propertiesCard(properties).outerHTML : '') + sanitize(markdown.renderer.render(tokens, markdown.options, {}));
+  return (properties ? propertiesCard(properties).outerHTML : '') + sanitize(markdown.renderer.render(tokens, markdown.options, { disableEmbeds: !embeds }));
 }
 
 export function renderInline(text: string): string { return sanitize(markdown.renderInline(text)); }

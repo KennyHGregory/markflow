@@ -1,3 +1,4 @@
+import { wikiEmbed, markdownImage, type EmbedReference } from './embeds';
 import MarkdownIt from 'markdown-it';
 import mark from 'markdown-it-mark';
 import { markdownBody } from './frontmatter';
@@ -18,6 +19,23 @@ markdown.inline.ruler.before('link', 'wiki-link', (state, silent) => {
   }
   state.pos = end + 2; return true;
 });
+function embedPlaceholder(ref: EmbedReference) {
+  return `<span data-mf-embed="${markdown.utils.escapeHtml(ref.key)}">${markdown.utils.escapeHtml(ref.label)}</span>`;
+}
+markdown.inline.ruler.before('wiki-link', 'wiki-embed', (state, silent) => {
+  if (state.env?.disableEmbeds || !state.src.startsWith('![[', state.pos)) return false;
+  const end = state.src.indexOf(']]', state.pos + 3);
+  if (end < 0 || end - state.pos > 4096) return false;
+  const ref = wikiEmbed(state.src.slice(state.pos, end + 2)); if (!ref) return false;
+  if (!silent) state.push('mf_embed', 'span', 0).meta = ref;
+  state.pos = end + 2; return true;
+});
+markdown.renderer.rules.mf_embed = (tokens, index) => embedPlaceholder(tokens[index].meta as EmbedReference);
+markdown.renderer.rules.image = (tokens, index, _options, env) => {
+  const token = tokens[index];
+  if (env?.disableEmbeds) return markdown.utils.escapeHtml(token.content);
+  return embedPlaceholder(markdownImage('', token.attrGet('src') ?? '', token.content));
+};
 export function noteHeadings(text: string): NoteHeading[] {
   const tokens = markdown.parse(markdownBody(text), {});
   const used = new Map<string, number>();

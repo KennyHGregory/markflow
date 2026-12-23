@@ -1,7 +1,8 @@
+import { attachmentInsertion } from '../shared/embeds';
 import * as vscode from 'vscode';
 import path from 'node:path';
 import { open } from 'node:fs/promises';
-import { attachmentHref, wikiFileCandidate, attachmentMarkdown, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_FILES, MAX_ATTACHMENT_TOTAL, type AttachmentData, type AttachmentLocation } from '../shared/attachments';
+import { attachmentHref, wikiFileCandidate, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_FILES, MAX_ATTACHMENT_TOTAL, type AttachmentData, type AttachmentLocation } from '../shared/attachments';
 import { attachmentDestination, attachmentCompletionFiles, attachmentMatches, safeAttachmentPath, saveAttachment } from './attachmentStorage';
 
 export class Attachments {
@@ -50,7 +51,7 @@ export class Attachments {
         // Recheck trust after the picker or asynchronous filesystem operations.
         this.context(source);
         const target = await saveAttachment(root, directory, name, bytes);
-        links.push(attachmentMarkdown(path.basename(target)));
+        links.push(attachmentInsertion(path.basename(target)));
       }
       return { markdown: links.join('\n') };
     } catch (error) { return { markdown: links.join('\n'), error: error instanceof Error ? error.message : 'Could not import attachments.' }; }

@@ -14,7 +14,8 @@ A calmer way to write Markdown in VS Code. Edit in Live Preview, connect notes w
 - **Fold your outline.** Collapse headings and nested ordered, unordered, and task lists. Fold state is shared between Live Preview and Reading for the open editor.
 - **Work with tasks.** Click checkboxes in Live Preview or Reading to update the Markdown file.
 - **Connect notes and files.** Follow wiki and relative Markdown links, use aliases and heading targets, and find other notes or attachments with `[[` autocomplete. Filter by filename or folder/path; Enter or Tab accepts the highlighted item. The current file is excluded. Create missing notes in trusted workspaces.
-- **Add attachments.** Paste, drop, or pick files to copy them into the configured folder (default: a local `attachments` subfolder), with filename-only wiki links and workspace-wide name collision checks.
+- **Embed local files.** Use Obsidian-style `![[file]]` for images, audio/video, PDFs and Markdown notes, including image sizes and note-heading targets. PDFs default to whole-page fit in a viewer proportional to the page; zoom scrolls inside without enlarging it. Page entry/list/navigation, zoom/fit options, rotation, Open file and source controls are available. See [file embeds](docs/EMBEDS.md).
+- **Add attachments.** Paste, drop, or pick files to copy them into the configured folder (default: a local `attachments` subfolder), with filename-only wiki links/embeds and workspace-wide name collision checks.
 - **Rename with confidence.** Edit the filename title or rename/move through VS Code to update supported note references automatically.
 - **View Properties.** See leading YAML as a Properties panel, with tags, lists, and booleans. Edit the original YAML from Live Preview.
 - **Add emphasis.** Use headings, bold, italic, strikethrough, inline code, highlights, and constrained HTML text formatting.
@@ -83,11 +84,11 @@ Command Palette:
 
 For spelling suggestions, right-click an underlined word or press **Ctrl+. / Cmd+.** Dictionary actions use the destination shown in the menu. See [spelling behavior](docs/SPELLING.md).
 
-Paste clipboard files/images, drop files, or click **Attach files** in Live Preview or Source to copy attachments into your notes. By default `notes/note.md` stores them in `notes/attachments/`. Files receive filename-only wiki links such as `[[report.pdf]]`; images currently open as files rather than rendering inline. Imports require a saved local note and workspace trust, and allow up to 10 files, 10 MiB each and 20 MiB total.
+Paste clipboard files/images, drop files, or click **Attach files** in Live Preview or Source to copy attachments into your notes. By default `notes/note.md` stores them in `notes/attachments/`. Previewable files receive filename-only embeds such as `![[photo.png]]`; other files receive wiki links such as `[[archive.zip]]`. Imports require a saved local note and workspace trust, and allow up to 10 files, 10 MiB each and 20 MiB total.
 
 ## Current limitations
 
-- Inline image previews, attachment embeds, callouts, math, Mermaid, note embeds, selectable theme presets, and rich Live Preview tables/code cards are not implemented yet.
+- Recursive/block/canvas embeds, remote images, callouts, math, Mermaid, selectable theme presets, and rich Live Preview tables/code cards are not implemented yet. Supported local embeds and codec/size limits are listed in [file embeds](docs/EMBEDS.md).
 - Live Preview supports a subset of Markdown rendering; Source exposes the complete file. Highlights and constrained HTML formatting have limited nested-context support.
 - Note navigation is scoped to the current workspace folder, or the note's folder for standalone files. Hover previews, heading-rename updates, and cross-workspace-folder links are not available.
 - Browser-based VS Code and virtual workspaces are outside the current scope.

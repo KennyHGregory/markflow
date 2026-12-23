@@ -6,18 +6,26 @@ All notable changes to MarkFlow are recorded here, newest first. Work in progres
 
 ### Added
 
+- Obsidian-style local file embeds in Live Preview and Reading: images with dimensions, audio/video controls, PDF pages with page navigation, Markdown notes/heading sections, and local Markdown images. Unsupported files and missing/ambiguous targets show file/error cards.
+- Embed autocomplete after `![[`, host-validated preview resources, live preview refresh, bundled PDF.js worker/font/decoding assets, and host/browser embed regression checks.
 - Wiki-link autocomplete excludes the current document and includes all other regular file types throughout the workspace folder, with filename-only attachment targets, paths for duplicate names, live current-note headings, and file-list refresh after filesystem changes.
-- Paste or drop files and clipboard images, or use the Attach files picker, to copy attachments into notes as filename-only wiki links such as `[[report.pdf]]`. Names already used anywhere under the workspace folder receive numeric suffixes, using case-insensitive comparisons.
+- Paste or drop files and clipboard images, or use the Attach files picker, to copy attachments into notes as filename-only wiki references such as `![[report.pdf]]`. Names already used anywhere under the workspace folder receive numeric suffixes, using case-insensitive comparisons.
 - Attachment location settings with a default `attachments` subfolder beside the current note, plus workspace-root, same-folder, and specified-folder options.
 
 ### Fixed
 
+- Embedded PDFs load and navigate pages in VS Code using a standalone blob worker, with font/character-map/decoder reads handled by the main webview and cleanup when previews close. Failed or stalled startup shows an error instead of remaining on Loading PDF.
+- Up/Down arrow navigation in Live Preview stops on adjacent embed lines and reveals their Markdown syntax, including Shift selection, instead of skipping rendered images.
+- PNG and other local media embeds load in VS Code through a dedicated temporary preview directory, including filenames with spaces and standard Markdown images.
 - Enter immediately accepts the highlighted wiki-link completion in Live Preview and Source, including inside Markdown lists and blockquotes.
 - Claim file drags when they enter an open MarkFlow note so drops on content, widgets, and margins import attachments instead of reaching VS Code’s open-file drag handling.
 - Resize the Marketplace icon to 256×256 pixels to meet its maximum image dimensions.
 
 ### Changed
 
+- Embedded PDFs default to fitting a whole page inside a viewer proportional to the PDF’s page dimensions (US Letter fallback), avoiding wide empty side gutters. Zoom scrolls internally without enlarging the embed; controls include page entry/list/navigation, fit and zoom options, rotation, Open file and source editing.
+- Successful embeds omit the filename header and generic card frame; PDFs retain their toolbar and page backdrop. Failed and unsupported embeds retain labeled cards and file actions.
+- Previewable pasted, dropped or picked files now insert filename-only `![[file]]` embeds; other files keep ordinary wiki links.
 - Wiki autocomplete filters by folder and partial file paths, supports note-relative `./` and `../` queries, and highlights matching folder names.
 - Wiki-link suggestions use compact UI text, filename and folder rows, file-type badges, outline icons, and a softer selection highlight; long names truncate to fit narrow editors.
 - Use `markflow-markdown` as the Marketplace package name because `markflow` and `markflow-editor` are already taken; use MarkFlow Markdown as the display name because MarkFlow is also taken.

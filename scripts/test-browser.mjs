@@ -1,10 +1,13 @@
+import { checkPdfViewer } from './pdf-viewer-checks.mjs';
+import { createServer } from 'node:http';
+import { pdfFixture, wavFixture } from './embed-fixtures.mjs';
 import { chromium } from 'playwright-core';
 import { mkdir, readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
-async function mount(page, source) {
-  await page.setContent('<header><label><input id="line-numbers" type="checkbox"> Line numbers</label><nav><button data-mode="livePreview">Live Preview</button><button data-mode="source">Source</button><button data-mode="reading">Reading</button></nav></header><div id="notice" hidden><span></span><button id="recover" hidden>Save draft copy and reload</button></div><main><div id="editor"></div><article id="reading" hidden></article></main>');
+async function mount(page, source, resourceBase) {
+  await page.setContent((resourceBase ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${resourceBase} 'wasm-unsafe-eval'; worker-src ${resourceBase} blob:; connect-src ${resourceBase}; img-src ${resourceBase}; media-src ${resourceBase}; style-src ${resourceBase} 'unsafe-inline'; font-src ${resourceBase} blob:;">` : '') + '<header><label><input id="line-numbers" type="checkbox"> Line numbers</label><nav><button data-mode="livePreview">Live Preview</button><button data-mode="source">Source</button><button data-mode="reading">Reading</button></nav></header><div id="notice" hidden><span></span><button id="recover" hidden>Save draft copy and reload</button></div><main><div id="editor"></div><article id="reading" hidden></article></main>');
   await page.evaluate(source => {
     window.markflowMessages = [];
     window.markflowNativeLinks = [];
@@ -44,9 +47,28 @@ async function mount(page, source) {
     });
   }, source);
   await page.addStyleTag({ path: path.join(root, 'dist/webview.css') });
-  await page.addScriptTag({ path: path.join(root, 'dist/webview.js') });
+  const script = await page.addScriptTag(resourceBase ? { url: resourceBase + '/webview.js' } : { path: path.join(root, 'dist/webview.js') });
+  if (resourceBase) await script.evaluate((node, base) => { node.dataset.pdfWorker = base + '/pdf.worker.min.mjs'; }, resourceBase);
   await page.locator('.cm-content[contenteditable="true"]').waitFor();
 }
+const assets = new Map([
+  ['/art.svg', { mime: 'image/svg+xml', bytes: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="#835eec"/><circle cx="80" cy="45" r="25" fill="#dadada"/></svg>') }],
+  ['/sound.wav', { mime: 'audio/wav', bytes: wavFixture() }],
+  ['/report.pdf', { mime: 'application/pdf', bytes: pdfFixture() }]
+]);
+const server = createServer(async (request, response) => {
+  const pathname = new URL(request.url, 'http://localhost').pathname;
+  if (pathname === '/') { response.end('<!doctype html><title>Embed tests</title>'); return; }
+  try {
+    const asset = assets.get(pathname);
+    if (asset) { response.setHeader('Content-Type', asset.mime); response.end(asset.bytes); return; }
+    if (!/^\/(?:webview\.js|pdf\.worker\.min\.mjs|pdf-assets\/[^.][^?]*)$/.test(pathname) || pathname.includes('..')) throw new Error('Not found');
+    response.setHeader('Content-Type', pathname.endsWith('.wasm') ? 'application/wasm' : /\.m?js$/.test(pathname) ? 'text/javascript' : 'application/octet-stream');
+    response.end(await readFile(path.join(root, 'dist', pathname)));
+  } catch { response.statusCode = 404; response.end('Not found'); }
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const resourceBase = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ executablePath: process.env.MARKFLOW_CHROME_EXECUTABLE, headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1100, height: 850 } });
@@ -430,6 +452,65 @@ try {
   await reference.getByRole('button', { name: 'Edit properties', exact: true }).click();
   assert.equal(await reference.locator('#editor .properties').count(), 0);
   assert(await reference.locator('.cm-content').textContent().then(text => text.includes('title: Obsidian Markdown Showcase')));
+  const embedded = await browser.newPage({ viewport: { width: 1100, height: 1000 } });
+  const embedErrors = []; embedded.on('pageerror', error => embedErrors.push(error.message));
+  await embedded.goto(resourceBase);
+  const clip = await embedded.evaluate(() => new Promise(resolve => {
+    const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 36;
+    const context = canvas.getContext('2d'), stream = canvas.captureStream(10), chunks = [];
+    const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8' });
+    recorder.ondataavailable = event => chunks.push(event.data);
+    recorder.onstop = async () => {
+      stream.getTracks().forEach(track => track.stop());
+      const bytes = new Uint8Array(await new Blob(chunks).arrayBuffer());
+      resolve(btoa(String.fromCharCode(...bytes)));
+    };
+    recorder.start(); context.fillStyle = '#835eec'; context.fillRect(0, 0, 64, 36);
+    setTimeout(() => recorder.stop(), 150);
+  }));
+  assets.set('/clip.webm', { mime: 'video/webm', bytes: Buffer.from(clip, 'base64') });
+  const embedText = '# Embedded files\n\n![[art.svg|160x90]]\n\n![[sound.wav]]\n\n![[clip.webm]]\n\n![[report.pdf#page=2]]\n\n![[Other#Details]]\n\n![[archive.zip]]\n\n![[missing.png]]\n\n![Alt](art.svg)';
+  await mount(embedded, embedText, resourceBase);
+  await embedded.evaluate(base => window.dispatchEvent(new MessageEvent('message', { data: { type: 'embeds', entries: [
+    { key: '![[art.svg|160x90]]', name: 'art.svg', kind: 'image', uri: base + '/art.svg', href: '#markflow-wiki=art.svg', width: 160, height: 90 },
+    { key: '![[sound.wav]]', name: 'sound.wav', kind: 'audio', uri: base + '/sound.wav', href: '#markflow-wiki=sound.wav' },
+    { key: '![[clip.webm]]', name: 'clip.webm', kind: 'video', uri: base + '/clip.webm', href: '#markflow-wiki=clip.webm' },
+    { key: '![[report.pdf#page=2]]', name: 'report.pdf', kind: 'pdf', uri: base + '/report.pdf', href: '#markflow-wiki=report.pdf', page: 2 },
+    { key: '![[Other#Details]]', name: 'Other', kind: 'note', href: '#markflow-wiki=Other', source: 'notes/Other.md', text: '## Details\nEmbedded **note** text. [Sibling](Sibling.md)' },
+    { key: '![[archive.zip]]', name: 'archive.zip', kind: 'file', href: '#markflow-wiki=archive.zip' },
+    { key: '![[missing.png]]', name: 'missing.png', kind: 'error', href: '#markflow-wiki=missing.png', error: 'Embedded file was not found.' },
+    { key: JSON.stringify(['image', 'art.svg', 'Alt']), name: 'Alt', kind: 'image', uri: base + '/art.svg', href: 'art.svg' }
+  ] } })), resourceBase);
+  for (const mode of ['Live Preview', 'Reading']) {
+    await embedded.getByRole('button', { name: mode, exact: true }).click();
+    const surface = embedded.locator(mode === 'Reading' ? '#reading' : '#editor');
+    await surface.locator('canvas[aria-label="report.pdf, page 2 of 2"]').waitFor();
+    await surface.locator('.mf-pdf-status').getByText('2 / 2', { exact: true }).waitFor();
+    await surface.getByRole('button', { name: 'Previous page', exact: true }).click();
+    await surface.locator('.mf-pdf-status').getByText('1 / 2', { exact: true }).waitFor();
+    await checkPdfViewer(surface);
+    await surface.locator('img.mf-embed-media').first().scrollIntoViewIfNeeded();
+    await embedded.waitForFunction(selector => document.querySelector(selector + ' img.mf-embed-media')?.naturalWidth === 160, mode === 'Reading' ? '#reading' : '#editor');
+    assert.equal(await surface.locator('img.mf-embed-media').first().evaluate(image => image.style.width), '160px');
+    assert(await surface.locator('audio').evaluate(media => media.controls));
+    assert(await surface.locator('video').evaluate(media => media.controls));
+    await embedded.waitForFunction(selector => ['audio', 'video'].every(tag => document.querySelector(selector + ' ' + tag)?.readyState >= 1), mode === 'Reading' ? '#reading' : '#editor');
+    assert.equal(await surface.locator('.mf-embed-note strong').textContent(), 'note');
+    assert.equal(await surface.locator('.mf-embed-note a').getAttribute('href'), 'notes/Sibling.md');
+    assert(await surface.getByText('Preview is unavailable for this file type.', { exact: true }).count());
+    assert(await surface.getByText('Embedded file was not found.', { exact: true }).count());
+    assert.equal(await surface.locator('iframe,object,embed').count(), 0);
+    assert.equal(await surface.locator('.mf-embed:not(.mf-embed-card) .mf-embed-header').count(), 0, 'Successful embeds have no title bar');
+    assert.equal(await surface.locator('.mf-embed:not(.mf-embed-card)').first().evaluate(element => getComputedStyle(element).borderTopWidth), '0px', 'Successful embeds have no card border');
+    await embedded.screenshot({ path: path.join(root, `test-results/embeds-${mode === 'Reading' ? 'reading' : 'live-preview'}.png`), fullPage: true });
+  }
+  await embedded.locator('#reading').getByRole('button', { name: 'Edit embed source', exact: true }).click();
+  await embedded.locator('#editor .cm-line').filter({ hasText: '![[report.pdf#page=2]]' }).waitFor();
+  assert.equal(await embedded.getByRole('button', { name: 'Live Preview', exact: true }).getAttribute('aria-pressed'), 'true');
+  await embedded.getByRole('button', { name: 'Source', exact: true }).click();
+  assert.equal(await embedded.locator('#editor .mf-embed').count(), 0);
+  assert((await embedded.locator('.cm-content').textContent()).includes('![[art.svg|160x90]]'));
+  assert.deepEqual(embedErrors, []);
   assert.deepEqual(errors, []);
   console.log('Browser checks passed: links, folding, tasks, modes, cursors, and showcase Properties/headings/highlights/HTML rendering.');
-} finally { await browser.close(); }
+} finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }

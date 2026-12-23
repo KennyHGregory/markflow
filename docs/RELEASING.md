@@ -27,7 +27,7 @@ No publishing token belongs in the repository, screenshots, or chat. For automat
 - Bundled third-party software keeps its original terms. The build emits its license texts separately in `dist/THIRD_PARTY_NOTICES.txt`.
 - The README uses actual desktop webview PNGs. PNGs make the appearance easy to inspect; a short optional GIF can later demonstrate editing, folding, and mode switching. Do not use the imported reference screenshots as pictures of implemented functionality.
 - The manifest uses the square PNG at `media/icon.png` for the Marketplace icon. Its generation details are in [ICON.md](ICON.md). Check its appearance at small sizes when reviewing the listing. Do not use SVG for the Marketplace icon.
-- Retain the preview label and explicit limitations. Do not claim untested Windows/Linux behavior or planned image/math/callout support.
+- Retain the preview label and explicit limitations. Do not claim untested Windows/Linux behavior or unsupported embed variants, math, or callout support.
 
 ## Local verification and packaging
 

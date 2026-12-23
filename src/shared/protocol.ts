@@ -1,3 +1,4 @@
+import type { EmbedResource } from './embeds';
 import { isAttachmentData, type AttachmentData } from './attachments';
 export type Mode = 'livePreview' | 'source' | 'reading';
 export const isMode = (value: unknown): value is Mode => value === 'livePreview' || value === 'source' || value === 'reading';
@@ -14,6 +15,7 @@ export type HostMessage =
   | { type: 'spelling'; version: number; issues: SpellingIssue[]; available: boolean }
   | { type: 'spellingActions'; request: number; actions: SpellingAction[]; error?: string }
   | { type: 'spellingApplied'; request: number; error?: string }
+  | { type: 'embeds'; entries: EmbedResource[] }
   | { type: 'attachmentIndex'; names: string[]; paths?: string[] }
   | { type: 'attachments'; request: number; markdown: string; error?: string }
   | { type: 'error'; message: string };

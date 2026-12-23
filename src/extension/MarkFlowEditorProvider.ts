@@ -1,3 +1,4 @@
+import { Embeds } from './Embeds';
 import * as vscode from 'vscode';
 import { randomBytes } from 'node:crypto';
 import { isClientMessage, isMode, type HostMessage, type Mode, type Settings } from '../shared/protocol';
@@ -28,6 +29,7 @@ export class MarkFlowEditorProvider implements vscode.CustomTextEditorProvider, 
     let importing = false;
     const attachments = new Attachments();
     const send = (message: HostMessage) => panel.webview.postMessage(message);
+    const embeds = new Embeds(() => document, panel.webview, dist, send);
     let attachmentGeneration = 0;
     const attachmentIndex = async () => {
       const generation = ++attachmentGeneration, source = document.uri;
@@ -42,16 +44,16 @@ export class MarkFlowEditorProvider implements vscode.CustomTextEditorProvider, 
       attachmentWatcher?.dispose();
       if (document.uri.scheme !== 'file') return;
       const root = vscode.workspace.getWorkspaceFolder(document.uri)?.uri ?? vscode.Uri.joinPath(document.uri, '..');
-      const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, '**/*'), false, true, false);
-      const changed = () => { clearTimeout(attachmentTimer); attachmentTimer = setTimeout(() => { void attachmentIndex(); }, 150); };
-      const created = watcher.onDidCreate(changed), deleted = watcher.onDidDelete(changed);
-      attachmentWatcher = new vscode.Disposable(() => { watcher.dispose(); created.dispose(); deleted.dispose(); });
+      const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, '**/*'), false, false, false);
+      const changed = () => { embeds.schedule(); clearTimeout(attachmentTimer); attachmentTimer = setTimeout(() => { void attachmentIndex(); }, 150); };
+      const created = watcher.onDidCreate(changed), deleted = watcher.onDidDelete(changed), modified = watcher.onDidChange(() => embeds.schedule());
+      attachmentWatcher = new vscode.Disposable(() => { watcher.dispose(); created.dispose(); deleted.dispose(); modified.dispose(); });
     };
     watchAttachments();
     const entry = { uri: () => document.uri, send, ready: false }; this.panels.set(panel, entry);
     const index = async () => { if (document.uri.scheme === 'file') { const value = await this.notes.index(document.uri); await send({ type: 'noteIndex', ...value }); } };
     const spelling = new Spelling(() => document, send, () => busy || renaming);
-    const snapshot = async (ack?: number, accepted?: boolean) => { await send({ type: 'snapshot', text: normalize(document.getText()), version: document.version, ack, accepted }); await spelling.refresh(); };
+    const snapshot = async (ack?: number, accepted?: boolean) => { await send({ type: 'snapshot', text: normalize(document.getText()), version: document.version, ack, accepted }); await spelling.refresh(); embeds.schedule(); };
     const info = (error?: string) => send({ type: 'documentInfo', name: posix.basename(document.uri.path), canRename: document.uri.scheme === 'file' && !document.isUntitled, error });
     const rebind = async (uri: vscode.Uri) => { document = await vscode.workspace.openTextDocument(uri); watchAttachments(); await attachmentIndex(); await snapshot(); await info(); await index(); };
     const settings = () => {
@@ -61,7 +63,8 @@ export class MarkFlowEditorProvider implements vscode.CustomTextEditorProvider, 
       return send({ type: 'settings', settings: value });
     };
     const disposables = [
-      spelling,
+      spelling, embeds,
+      vscode.workspace.onDidGrantWorkspaceTrust(() => { embeds.schedule(); void attachmentIndex(); }),
       new vscode.Disposable(() => { attachmentGeneration++; clearTimeout(attachmentTimer); attachmentWatcher?.dispose(); }),
       this.notes.onDidChange(() => { void index().catch(() => {}); }),
       panel.onDidChangeViewState(() => { if (panel.active) { this.active = panel; void attachmentIndex(); } }),
@@ -179,12 +182,12 @@ export class MarkFlowEditorProvider implements vscode.CustomTextEditorProvider, 
     const css = panel.webview.asWebviewUri(vscode.Uri.joinPath(dist, 'webview.css')).with({ query: `build=${nonce}` });
     panel.webview.html = `<!doctype html><html lang="en"><head><meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${panel.webview.cspSource} 'unsafe-inline'; img-src 'none'; font-src ${panel.webview.cspSource};">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}' 'wasm-unsafe-eval' ${panel.webview.cspSource}; worker-src ${panel.webview.cspSource} blob:; style-src ${panel.webview.cspSource} 'unsafe-inline'; img-src ${panel.webview.cspSource}; media-src ${panel.webview.cspSource}; connect-src ${panel.webview.cspSource}; font-src ${panel.webview.cspSource} blob:;">
       <link rel="stylesheet" href="${css}"><title>MarkFlow</title></head><body>
       <header><button id="attach-files" type="button">Attach files</button><label><input id="line-numbers" type="checkbox"> Line numbers</label>
       <nav aria-label="Editor mode"><button data-mode="livePreview">Live Preview</button><button data-mode="source">Source</button><button data-mode="reading">Reading</button></nav></header>
       <div id="notice" role="status" hidden><span></span><button id="recover" hidden>Save draft copy and reload</button></div>
       <main><div id="editor"></div><article id="reading" hidden aria-label="Markdown reading view"></article></main>
-      <script nonce="${nonce}" src="${script}"></script></body></html>`;
+      <script nonce="${nonce}" data-pdf-worker="${panel.webview.asWebviewUri(vscode.Uri.joinPath(dist, 'pdf.worker.min.mjs'))}" src="${script}"></script></body></html>`;
   }
 }

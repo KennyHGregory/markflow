@@ -16,7 +16,7 @@ export function noteCompletion(notes: () => NoteEntry[], current: () => string, 
       if (!node.parent) break; node = node.parent;
     }
     const match = context.matchBefore(/\[\[[^\]\n]*/);
-    if (!match || match.text.includes('|') || (match.from > 0 && context.state.doc.sliceString(match.from - 1, match.from) === '!')) return null;
+    if (!match || match.text.includes('|')) return null;
     const currentPath = current();
     const entries = new Map(notes().map(note => [note.path, note]));
     // The bound document can be missing from the filesystem index; its headings

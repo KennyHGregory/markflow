@@ -1,5 +1,5 @@
 import { context } from 'esbuild';
-import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir, writeFile, copyFile, cp } from 'node:fs/promises';
 import path from 'node:path';
 
 // The VSIX ships bundles rather than node_modules; retain their license texts.
@@ -24,6 +24,10 @@ const notices = {
       noticesWrite = noticesWrite.then(() => writeFile('dist/THIRD_PARTY_NOTICES.txt',
         'MarkFlow bundled third-party software\n\n' + [...bundledPackages.values()].sort().join('\n\n' + '='.repeat(72) + '\n\n') + '\n'));
       await noticesWrite;
+      if (Object.keys(result.metafile.inputs).some(input => input.includes('node_modules/pdfjs-dist/'))) {
+        await copyFile('node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs', 'dist/pdf.worker.min.mjs');
+        for (const folder of ['cmaps', 'standard_fonts', 'wasm']) await cp('node_modules/pdfjs-dist/' + folder, 'dist/pdf-assets/' + folder, { recursive: true });
+      }
     });
   }
 };

@@ -1,3 +1,4 @@
+import { hydrateEmbeds, setEmbedResources, disposeEmbed } from './embeds';
 import { wikiCompletionAppearance } from './completionAppearance';
 import { AttachmentView } from './attachments';
 import { attachmentHref, wikiFileCandidate } from '../shared/attachments';
@@ -98,7 +99,15 @@ function toggleTask(line: number) {
   view.dispatch({ changes: { from, to: from + 1, insert: task.checked ? ' ' : 'x' } });
 }
 function render() {
+  for (const element of reading.querySelectorAll<HTMLElement>('.mf-embed')) disposeEmbed(element);
   reading.innerHTML = renderReading(view.state.doc.toString());
+  hydrateEmbeds(reading, open, key => {
+    const from = view.state.doc.toString().indexOf(key);
+    if (from < 0) return;
+    setMode('livePreview');
+    view.dispatch({ selection: { anchor: from }, scrollIntoView: true });
+    view.focus();
+  });
   decorateReading(reading, view.state.doc.toString(), folded, toggleFold, toggleTask, noteExists);
   for (const input of reading.querySelectorAll<HTMLInputElement>('li input[type="checkbox"]')) input.disabled = conflict || !ready || renaming;
 }
@@ -202,7 +211,9 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-mode]')
 document.querySelector<HTMLInputElement>('#line-numbers')!.addEventListener('change', event => send({ type: 'lineNumbers', value: (event.target as HTMLInputElement).checked }));
 window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
   const data = event.data;
-  if (data.type === 'attachmentIndex') {
+  if (data.type === 'embeds') {
+    setEmbedResources(data.entries); view.dispatch({ effects: refresh.of() }); if (mode === 'reading') render();
+  } else if (data.type === 'attachmentIndex') {
     completionFiles = data.paths ?? data.names;
     completionPaths = new Set(completionFiles.map(path => path.normalize('NFC').toLowerCase()));
     attachmentNames = new Set(data.names.map(name => name.normalize('NFC').toLowerCase()));
