@@ -28,13 +28,32 @@ export class MarkFlowEditorProvider implements vscode.CustomTextEditorProvider, 
     let importing = false;
     const attachments = new Attachments();
     const send = (message: HostMessage) => panel.webview.postMessage(message);
-    const attachmentIndex = async () => { try { await send({ type: 'attachmentIndex', names: await attachments.names(document.uri) }); } catch { /* Untrusted or unreadable scopes do not expose attachment names. */ } };
+    let attachmentGeneration = 0;
+    const attachmentIndex = async () => {
+      const generation = ++attachmentGeneration, source = document.uri;
+      try {
+        const value = await attachments.index(source);
+        if (generation === attachmentGeneration && source.toString() === document.uri.toString()) await send({ type: 'attachmentIndex', ...value });
+      } catch { /* Untrusted or unreadable scopes do not expose completion files. */ }
+    };
+    let attachmentTimer: ReturnType<typeof setTimeout> | undefined;
+    let attachmentWatcher: vscode.Disposable | undefined;
+    const watchAttachments = () => {
+      attachmentWatcher?.dispose();
+      if (document.uri.scheme !== 'file') return;
+      const root = vscode.workspace.getWorkspaceFolder(document.uri)?.uri ?? vscode.Uri.joinPath(document.uri, '..');
+      const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, '**/*'), false, true, false);
+      const changed = () => { clearTimeout(attachmentTimer); attachmentTimer = setTimeout(() => { void attachmentIndex(); }, 150); };
+      const created = watcher.onDidCreate(changed), deleted = watcher.onDidDelete(changed);
+      attachmentWatcher = new vscode.Disposable(() => { watcher.dispose(); created.dispose(); deleted.dispose(); });
+    };
+    watchAttachments();
     const entry = { uri: () => document.uri, send, ready: false }; this.panels.set(panel, entry);
     const index = async () => { if (document.uri.scheme === 'file') { const value = await this.notes.index(document.uri); await send({ type: 'noteIndex', ...value }); } };
     const spelling = new Spelling(() => document, send, () => busy || renaming);
     const snapshot = async (ack?: number, accepted?: boolean) => { await send({ type: 'snapshot', text: normalize(document.getText()), version: document.version, ack, accepted }); await spelling.refresh(); };
     const info = (error?: string) => send({ type: 'documentInfo', name: posix.basename(document.uri.path), canRename: document.uri.scheme === 'file' && !document.isUntitled, error });
-    const rebind = async (uri: vscode.Uri) => { document = await vscode.workspace.openTextDocument(uri); await snapshot(); await info(); await index(); };
+    const rebind = async (uri: vscode.Uri) => { document = await vscode.workspace.openTextDocument(uri); watchAttachments(); await attachmentIndex(); await snapshot(); await info(); await index(); };
     const settings = () => {
       const config = vscode.workspace.getConfiguration('markflow', document.uri);
       const mode: unknown = config.get('defaultMode');
@@ -43,6 +62,7 @@ export class MarkFlowEditorProvider implements vscode.CustomTextEditorProvider, 
     };
     const disposables = [
       spelling,
+      new vscode.Disposable(() => { attachmentGeneration++; clearTimeout(attachmentTimer); attachmentWatcher?.dispose(); }),
       this.notes.onDidChange(() => { void index().catch(() => {}); }),
       panel.onDidChangeViewState(() => { if (panel.active) { this.active = panel; void attachmentIndex(); } }),
       vscode.workspace.onDidChangeTextDocument(event => {

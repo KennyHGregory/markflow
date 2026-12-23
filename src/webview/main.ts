@@ -1,3 +1,4 @@
+import { wikiCompletionAppearance } from './completionAppearance';
 import { AttachmentView } from './attachments';
 import { attachmentHref, wikiFileCandidate } from '../shared/attachments';
 import { Compartment, EditorState, Transaction } from '@codemirror/state';
@@ -16,7 +17,7 @@ import { decorateReading, renderReading, renderInline } from './readingMode';
 import './style.css';
 import { FileTitle } from './fileTitle';
 import { activateLink } from './linkActivation';
-import { autocompletion, completionKeymap, acceptCompletion } from '@codemirror/autocomplete';
+import { autocompletion, acceptCompletion } from '@codemirror/autocomplete';
 import { wikiSyntax, wikiLink, wikiHref, indexedNote, noteHref, markdownLink, type NoteEntry } from '../shared/noteLinks';
 import { noteCompletion } from './noteCompletion';
 import { SpellingView, spellingState, spellingEffect, renderSpelling } from './spelling';
@@ -49,9 +50,20 @@ let currentNote = '';
 let hasNoteIndex = false;
 let requestedLine: number | undefined;
 let attachmentNames = new Set<string>();
+let completionFiles: string[] = [];
+let completionPaths = new Set<string>();
 const noteExists = (href: string) => {
   const file = wikiFileCandidate(href);
-  return Boolean(file && attachmentNames.has(file.normalize('NFC').toLowerCase())) || !hasNoteIndex || Boolean(indexedNote(notes, currentNote, href));
+  if (file) {
+    if (!file.includes('/') && attachmentNames.has(file.normalize('NFC').toLowerCase())) return true;
+    const parts = currentNote.split('/').slice(0, -1);
+    for (const part of file.split('/')) {
+      if (part === '..') { if (!parts.length) return false; parts.pop(); }
+      else if (part && part !== '.') parts.push(part);
+    }
+    if (completionPaths.has(parts.join('/').normalize('NFC').toLowerCase())) return true;
+  }
+  return !hasNoteIndex || Boolean(indexedNote(notes, currentNote, href));
 };
 const fileTitle = new FileTitle(title => { queuedTitle = title; fileTitle.pending(); pump(); });
 const spelling: SpellingView = new SpellingView(send, () => ({ version, clean: ready && !pending && !conflict && !renaming && view.state.doc.toString() === hostText }));
@@ -106,9 +118,9 @@ const view: EditorView = new EditorView({
     ])), drawSelection(), EditorView.lineWrapping,
     numbers.of([]), editable.of(EditorView.editable.of(false)),
     spellingState,
-    autocompletion({ override: [noteCompletion(() => notes, () => currentNote)], defaultKeymap: false }),
+    autocompletion({ ...wikiCompletionAppearance, override: [noteCompletion(() => notes, () => currentNote, () => completionFiles)], interactionDelay: 0 }),
     keymap.of([
-      ...completionKeymap, { key: 'Tab', run: acceptCompletion },
+      { key: 'Tab', run: acceptCompletion },
       { key: 'Mod-.', run: view => spelling.atCursor(view) },
       { key: 'Mod-z', run: () => { if (!pending && !conflict) send({ type: 'undo' }); return true; } },
       { key: 'Mod-Shift-z', run: () => { if (!pending && !conflict) send({ type: 'redo' }); return true; } },
@@ -191,6 +203,8 @@ document.querySelector<HTMLInputElement>('#line-numbers')!.addEventListener('cha
 window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
   const data = event.data;
   if (data.type === 'attachmentIndex') {
+    completionFiles = data.paths ?? data.names;
+    completionPaths = new Set(completionFiles.map(path => path.normalize('NFC').toLowerCase()));
     attachmentNames = new Set(data.names.map(name => name.normalize('NFC').toLowerCase()));
     view.dispatch({ effects: refresh.of() }); if (mode === 'reading') render();
   } else if (data.type === 'attachments') {
@@ -203,6 +217,7 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
   } else if (data.type === 'revealLine') {
     requestedLine = data.line; revealRequestedLine();
   } else if (data.type === 'documentInfo') {
+    if (!currentNote) currentNote = data.name;
     renaming = false; attachments.update(); fileTitle.finished(); fileTitle.update(data.name, data.canRename, data.error); fileTitle.mode(mode);
     view.dispatch({ effects: editable.reconfigure(EditorView.editable.of(ready && !conflict)) });
     if (mode === 'reading') render();

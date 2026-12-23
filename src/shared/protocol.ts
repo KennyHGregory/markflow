@@ -14,7 +14,7 @@ export type HostMessage =
   | { type: 'spelling'; version: number; issues: SpellingIssue[]; available: boolean }
   | { type: 'spellingActions'; request: number; actions: SpellingAction[]; error?: string }
   | { type: 'spellingApplied'; request: number; error?: string }
-  | { type: 'attachmentIndex'; names: string[] }
+  | { type: 'attachmentIndex'; names: string[]; paths?: string[] }
   | { type: 'attachments'; request: number; markdown: string; error?: string }
   | { type: 'error'; message: string };
 export type ClientMessage =

@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import path from 'node:path';
 import { open } from 'node:fs/promises';
 import { attachmentHref, wikiFileCandidate, attachmentMarkdown, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_FILES, MAX_ATTACHMENT_TOTAL, type AttachmentData, type AttachmentLocation } from '../shared/attachments';
-import { attachmentDestination, attachmentFiles, attachmentMatches, safeAttachmentPath, saveAttachment } from './attachmentStorage';
+import { attachmentDestination, attachmentCompletionFiles, attachmentMatches, safeAttachmentPath, saveAttachment } from './attachmentStorage';
 
 export class Attachments {
   private context(source: vscode.Uri) {
@@ -55,9 +55,13 @@ export class Attachments {
       return { markdown: links.join('\n') };
     } catch (error) { return { markdown: links.join('\n'), error: error instanceof Error ? error.message : 'Could not import attachments.' }; }
   }
-  async names(source: vscode.Uri): Promise<string[]> {
+  async index(source: vscode.Uri): Promise<{ names: string[]; paths: string[] }> {
     const { root } = this.context(source);
-    return [...new Set((await attachmentFiles(root)).map(file => path.basename(file)).filter(name => !/\.md$/i.test(name)))];
+    const files = await attachmentCompletionFiles(root);
+    return {
+      names: [...new Set(files.map(file => path.basename(file)).filter(name => !/\.md$/i.test(name)))],
+      paths: files.map(file => path.relative(root, file).split(path.sep).join('/')).sort((a, b) => a.localeCompare(b))
+    };
   }
   async open(source: vscode.Uri, href: string): Promise<boolean> {
     const relative = attachmentHref(href) ?? wikiFileCandidate(href);

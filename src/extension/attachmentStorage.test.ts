@@ -4,7 +4,7 @@ import { afterEach, expect, it } from 'vitest';
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
-import { attachmentDestination, attachmentMatches, attachmentFiles, safeAttachmentPath, saveAttachment } from './attachmentStorage';
+import { attachmentDestination, attachmentMatches, attachmentFiles, attachmentCompletionFiles, safeAttachmentPath, saveAttachment } from './attachmentStorage';
 import { MAX_ATTACHMENT_BYTES } from '../shared/attachments';
 const temporary: string[] = [];
 afterEach(async () => { await Promise.all(temporary.splice(0).map(folder => rm(folder, { recursive: true, force: true }))); });
@@ -59,4 +59,16 @@ it('finds bare names throughout the tree, returns legacy duplicates, and does no
   expect(await attachmentMatches(root, 'LICENSE')).toEqual([path.join(root, '.hidden', 'LICENSE')]);
   expect(await attachmentMatches(root, 'secret.pdf')).toEqual([]);
   expect((await attachmentFiles(root)).some(file => file.endsWith('secret.pdf'))).toBe(false);
+});
+
+it('lists all regular file types for completion but omits symlinks and directories', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'markflow-completion-')), outside = await mkdtemp(path.join(tmpdir(), 'markflow-external-completion-')); temporary.push(root, outside);
+  await mkdir(path.join(root, 'nested'));
+  const names = ['Note.md', 'report.pdf', 'image.png', 'LICENSE', 'custom.xyz'];
+  for (const name of names) await writeFile(path.join(root, 'nested', name), 'file');
+  await writeFile(path.join(outside, 'secret.txt'), 'outside');
+  await symlink(path.join(outside, 'secret.txt'), path.join(root, 'escape.txt'));
+  await symlink(path.join(root, 'nested', 'Note.md'), path.join(root, 'alias.md'));
+  const files = await attachmentCompletionFiles(root);
+  expect(files.map(file => path.relative(root, file)).sort()).toEqual(names.map(name => path.join('nested', name)).sort());
 });

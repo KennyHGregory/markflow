@@ -49,6 +49,16 @@ export async function attachmentFiles(root: string): Promise<string[]> {
   await visit(root);
   return files;
 }
+export async function attachmentCompletionFiles(root: string): Promise<string[]> {
+  const result: string[] = [];
+  for (const file of await attachmentFiles(root)) {
+    try {
+      await safeAttachmentPath(root, file);
+      if ((await lstat(file)).isFile()) result.push(file);
+    } catch { /* Deleted, unreadable or linked files are not completion targets. */ }
+  }
+  return result;
+}
 export async function attachmentMatches(root: string, name: string): Promise<string[]> {
   const normalized = name.normalize('NFC').toLowerCase();
   return (await attachmentFiles(root)).filter(file => path.basename(file).normalize('NFC').toLowerCase() === normalized).sort();

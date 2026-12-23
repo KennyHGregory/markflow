@@ -332,6 +332,43 @@ try {
   assert(await notePage.evaluate(() => window.markflowMessages.some(message => message.type === 'openLink' && message.href === '#markflow-wiki=Note.md')), 'Source wiki modifier-click navigates');
   await notePage.evaluate(() => window.dispatchEvent(new MessageEvent('message', { data: { type: 'revealLine', line: 10 } })));
   assert.equal(await notePage.evaluate(() => window.getSelection()?.anchorNode?.parentElement?.closest('.cm-line')?.textContent), '# Section', 'Heading navigation moves to the requested source line');
+  const picker = await browser.newPage({ viewport: { width: 1100, height: 700 } });
+  await mount(picker, '');
+  await picker.evaluate(() => {
+    document.documentElement.style.setProperty('--vscode-font-family', 'Arial, sans-serif');
+    document.documentElement.style.setProperty('--vscode-editor-font-size', '28px');
+    window.dispatchEvent(new MessageEvent('message', { data: { type: 'noteIndex', current: 'Current.md', entries: [
+      { path: 'Links Test.md', headings: [] }, { path: 'test.md', headings: [] }
+    ] } }));
+    window.dispatchEvent(new MessageEvent('message', { data: { type: 'attachmentIndex', names: ['Screenshot 2026-01-26 at 11.03.32 AM with a very long filename.png'], paths: ['attachments/Screenshot 2026-01-26 at 11.03.32 AM with a very long filename.png'] } }));
+  });
+  await picker.locator('.cm-content').click(); await picker.keyboard.type('[[');
+  await picker.locator('.cm-tooltip-autocomplete li').first().waitFor();
+  for (const dark of [true, false]) for (const width of [1100, 360]) {
+    await picker.setViewportSize({ width, height: 700 });
+    await picker.evaluate(dark => document.body.classList.toggle('vscode-dark', dark), dark);
+    await picker.waitForTimeout(50);
+    const layout = await picker.locator('.cm-tooltip-autocomplete').evaluate(tooltip => {
+      const list = tooltip.querySelector('ul'), row = list.querySelector('li'), label = row.querySelector('.cm-completionLabel'), detail = row.querySelector('.cm-completionDetail');
+      return { font: getComputedStyle(list).fontSize, family: getComputedStyle(list).fontFamily, detailFont: getComputedStyle(detail).fontSize, detailStyle: getComputedStyle(detail).fontStyle, width: tooltip.getBoundingClientRect().width, grid: getComputedStyle(row).display, separated: label.getBoundingClientRect().right <= detail.getBoundingClientRect().left, overflow: getComputedStyle(label).textOverflow };
+    });
+    assert.equal(layout.font, '13px', 'Completion text must not inherit large editor fonts');
+    assert(!layout.family.includes('monospace'), 'Completion uses the UI font');
+    assert.equal(layout.detailFont, '10px'); assert.equal(layout.detailStyle, 'normal');
+    assert.equal(layout.grid, 'grid'); assert(layout.separated); assert.equal(layout.overflow, 'ellipsis');
+    assert(layout.width <= width - 16, 'Completion fits narrow viewports');
+    assert.equal(await picker.locator('.mf-completion-icon svg').count(), 3);
+    assert(await picker.locator('.mf-completion-path').filter({ hasText: 'attachments' }).count());
+    await picker.screenshot({ path: path.join(root, `test-results/autocomplete-${dark ? 'dark' : 'light'}-${width}.png`) });
+  }
+  await picker.keyboard.type('attachments/Screen');
+  await picker.waitForFunction(() => document.querySelectorAll('.cm-tooltip-autocomplete li').length === 1);
+  assert.equal(await picker.locator('.mf-completion-path .cm-completionMatchedText').textContent(), 'attachments', 'Folder queries highlight the matching directory');
+  assert((await picker.locator('.cm-completionLabel').textContent()).startsWith('Screenshot '));
+  await picker.locator('.cm-tooltip-autocomplete:not(.cm-tooltip-autocomplete-disabled) li[aria-selected="true"]').waitFor();
+  await picker.keyboard.press('Enter');
+  await picker.waitForFunction(() => window.markflowDocument === '[[Screenshot 2026-01-26 at 11.03.32 AM with a very long filename.png]]');
+  assert.equal(await picker.evaluate(() => window.markflowDocument), '[[Screenshot 2026-01-26 at 11.03.32 AM with a very long filename.png]]', 'Path-filtered choices retain filename-only attachment insertion');
   const completion = await browser.newPage();
   await mount(completion, '');
   await completion.evaluate(() => window.dispatchEvent(new MessageEvent('message', { data: { type: 'noteIndex', current: 'Source.md', entries: [

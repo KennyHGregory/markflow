@@ -6,16 +6,20 @@ All notable changes to MarkFlow are recorded here, newest first. Work in progres
 
 ### Added
 
+- Wiki-link autocomplete excludes the current document and includes all other regular file types throughout the workspace folder, with filename-only attachment targets, paths for duplicate names, live current-note headings, and file-list refresh after filesystem changes.
 - Paste or drop files and clipboard images, or use the Attach files picker, to copy attachments into notes as filename-only wiki links such as `[[report.pdf]]`. Names already used anywhere under the workspace folder receive numeric suffixes, using case-insensitive comparisons.
 - Attachment location settings with a default `attachments` subfolder beside the current note, plus workspace-root, same-folder, and specified-folder options.
 
 ### Fixed
 
+- Enter immediately accepts the highlighted wiki-link completion in Live Preview and Source, including inside Markdown lists and blockquotes.
 - Claim file drags when they enter an open MarkFlow note so drops on content, widgets, and margins import attachments instead of reaching VS Code’s open-file drag handling.
 - Resize the Marketplace icon to 256×256 pixels to meet its maximum image dimensions.
 
 ### Changed
 
+- Wiki autocomplete filters by folder and partial file paths, supports note-relative `./` and `../` queries, and highlights matching folder names.
+- Wiki-link suggestions use compact UI text, filename and folder rows, file-type badges, outline icons, and a softer selection highlight; long names truncate to fit narrow editors.
 - Use `markflow-markdown` as the Marketplace package name because `markflow` and `markflow-editor` are already taken; use MarkFlow Markdown as the display name because MarkFlow is also taken.
 
 ## [0.1.0] - 2026-12-22
