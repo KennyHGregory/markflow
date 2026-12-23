@@ -10,14 +10,14 @@ The initial changelog was finalized under `[0.1.0] - 2026-12-22`, leaving an emp
 
 ## Publisher and author
 
-The author is **Kenny Gregory** and the registered Marketplace publisher ID supplied by the owner is **KennyGregory**. The manifest uses that exact ID, giving the extension the identity `KennyGregory.markflow`. GitHub links target `https://github.com/KennyHGregory/markflow`. These links need to be public and available before upload, including README images on the `main` branch.
+The author is **Kenny Gregory** and the registered Marketplace publisher ID supplied by the owner is **KennyGregory**. The manifest uses that exact ID, giving the extension the identity `KennyGregory.markflow-markdown`. GitHub links target `https://github.com/KennyHGregory/markflow`. These links need to be public and available before upload, including README images on the `main` branch.
 
 The Marketplace publisher is a separate identity, not imported from GitHub:
 
 1. Sign in to [Marketplace publisher management](https://marketplace.visualstudio.com/manage) with your Microsoft account.
 2. Create a publisher and choose its public display name and permanent publisher ID.
 3. Keep the exact registered ID in the top-level `publisher` field in `package.json`; `KennyGregory` is configured for this project.
-4. Check name availability in the Marketplace before finalizing branding.
+4. The Marketplace rejected both `markflow` and `markflow-editor` as already taken. The package now uses `markflow-markdown`, with the display name **MarkFlow Markdown** because **MarkFlow** is also taken. Availability of the new name remains subject to Marketplace upload validation. Upload `markflow-markdown-0.1.0.vsix`; older `markflow-0.1.0.vsix` and `markflow-editor-0.1.0.vsix` artifacts have rejected identities.
 
 No publishing token belongs in the repository, screenshots, or chat. For automated publishing, follow Microsoft's current [Trusted Publishing instructions](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#secure-automated-publishing-to-visual-studio-marketplace). For an initial manual upload, the publisher management page accepts a packaged VSIX.
 
@@ -43,9 +43,9 @@ npm run package:list
 npm run package:vsix
 ```
 
-The packaging command requires the registered `publisher` field. It invokes `vscode:prepublish` automatically, then creates `markflow-0.1.0.vsix`. It does not publish, create a release, or increment the version. `private: true` prevents accidental npm publication; it does not make a VSIX private in Marketplace.
+The packaging command requires the registered `publisher` field. It invokes `vscode:prepublish` automatically, then creates `markflow-markdown-0.1.0.vsix`. It does not publish, create a release, or increment the version. `private: true` prevents accidental npm publication; it does not make a VSIX private in Marketplace.
 
-For a separate local test identity, run `npm run package:local` to build `markflow-0.1.0-local-preview.vsix`. This stages the allowlisted files in a temporary directory, gives only that copy the explicit test identity `markflow-local-preview.markflow` and display name **MarkFlow (local preview)**, and leaves the real manifest untouched. It is for local installation only; never upload it. Uninstall the local preview before installing the eventual published extension, since their identities differ. The release command rejects missing and local-test publisher IDs; `vsce` itself can otherwise generate a package with an undefined publisher.
+For a separate local test identity, run `npm run package:local` to build `markflow-markdown-0.1.0-local-preview.vsix`. This stages the allowlisted files in a temporary directory, gives only that copy the explicit test identity `markflow-local-preview.markflow-markdown` and display name **MarkFlow (local preview)**, and leaves the real manifest untouched. It is for local installation only; never upload it. Uninstall the local preview before installing the eventual published extension, since their identities differ. The release command rejects missing and local-test publisher IDs; `vsce` itself can otherwise generate a package with an undefined publisher.
 
 The file list should contain only `package.json`, README, changelog, LICENSE, documentation, listing images, the three runtime bundles, and third-party notices. No `node_modules`, `dist/test`, source maps, test results, development profiles, or environment files should appear. `--no-dependencies` is deliberate: runtime dependencies are already bundled.
 

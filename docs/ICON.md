@@ -1,6 +1,6 @@
 # MarkFlow icon
 
-Asset: `media/icon.png`, 1254×1254 PNG. Generated with the built-in image generation tool, then copied into the repository and registered in `package.json`. The charcoal background and lavender monogram reflect the editor palette. No fallback CLI was used.
+Asset: `media/icon.png`, 256×256 PNG. The original 1254×1254 generation was proportionally downscaled for the Marketplace’s maximum 1024×1024 icon dimensions. Generated with the built-in image generation tool, then copied into the repository and registered in `package.json`. The charcoal background and lavender monogram reflect the editor palette. No fallback CLI was used.
 
 ## Generation prompt
 

@@ -1,3 +1,4 @@
+import { attachmentHref } from '../shared/attachments';
 import { EditorState, StateEffect, StateField, type Extension } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
@@ -90,7 +91,7 @@ class LinkWidget extends WidgetType {
   toDOM() {
     const link = document.createElement('a'); link.href = this.href;
     const label = document.createElement('span');
-    if (noteHref(this.href)?.wiki) label.textContent = this.label;
+    if (this.href.startsWith('#markflow-wiki=')) label.textContent = this.label;
     else label.innerHTML = this.html ?? renderInline(this.label);
     // A link label may contain formatting, but must not contain nested anchors.
     for (const nested of label.querySelectorAll('a')) nested.replaceWith(...nested.childNodes);
@@ -244,7 +245,7 @@ export function previewExtension(actions: EditorActions): Extension {
         add(node.from, node.to, Decoration.replace({ widget: new InlinePreviewWidget(renderInline(state.doc.sliceString(node.from, node.to)), node.from, actions.open) }));
       } else if (node.name === 'Link') {
         const link = markdownLink(node.node, text);
-        if (link && (/^https?:\/\//.test(link.href) || noteHref(link.href))) { add(node.from, node.to, Decoration.replace({ widget: new LinkWidget(link.label, link.href, actions.open, actions.noteExists, actions.renderInline?.(link.label, link.labelFrom, state)) })); return false; }
+        if (link && (/^https?:\/\//.test(link.href) || noteHref(link.href) || attachmentHref(link.href))) { add(node.from, node.to, Decoration.replace({ widget: new LinkWidget(link.label, link.href, actions.open, actions.noteExists, actions.renderInline?.(link.label, link.labelFrom, state)) })); return false; }
       }
     } });
     return Decoration.set(decorations.map(item => item.decoration.range(item.from, item.to)), true);

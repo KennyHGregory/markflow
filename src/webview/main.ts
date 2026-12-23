@@ -1,3 +1,5 @@
+import { AttachmentView } from './attachments';
+import { attachmentHref, wikiFileCandidate } from '../shared/attachments';
 import { Compartment, EditorState, Transaction } from '@codemirror/state';
 import { EditorView, drawSelection, keymap, lineNumbers } from '@codemirror/view';
 import { defaultKeymap, indentWithTab, indentLess } from '@codemirror/commands';
@@ -36,6 +38,7 @@ let conflict = false;
 let hostText = '';
 let pending: { id: number; text: string } | undefined;
 let sequence = 0;
+const attachments = new AttachmentView(send, text => message(text), () => ready && !conflict && !renaming && mode !== 'reading');
 const folded = new Set<number>();
 const numbers = new Compartment();
 const editable = new Compartment();
@@ -45,7 +48,11 @@ let notes: NoteEntry[] = [];
 let currentNote = '';
 let hasNoteIndex = false;
 let requestedLine: number | undefined;
-const noteExists = (href: string) => !hasNoteIndex || Boolean(indexedNote(notes, currentNote, href));
+let attachmentNames = new Set<string>();
+const noteExists = (href: string) => {
+  const file = wikiFileCandidate(href);
+  return Boolean(file && attachmentNames.has(file.normalize('NFC').toLowerCase())) || !hasNoteIndex || Boolean(indexedNote(notes, currentNote, href));
+};
 const fileTitle = new FileTitle(title => { queuedTitle = title; fileTitle.pending(); pump(); });
 const spelling: SpellingView = new SpellingView(send, () => ({ version, clean: ready && !pending && !conflict && !renaming && view.state.doc.toString() === hostText }));
 editor.before(fileTitle.element);
@@ -108,6 +115,7 @@ const view: EditorView = new EditorView({
       { key: 'Mod-y', run: () => { if (!pending && !conflict) send({ type: 'redo' }); return true; } },
       indentWithTab, { key: 'Shift-Tab', run: indentLess }, ...defaultKeymap
     ]),
+    attachments.extension,
     EditorView.domEventHandlers({ mousedown(event, view) {
       if (event.button !== 0 || !(event.ctrlKey || event.metaKey)) return false;
       // Rendered anchors handle activation on click; source syntax uses this path.
@@ -120,11 +128,11 @@ const view: EditorView = new EditorView({
       if (node.name === 'URL') {
         const raw = view.state.doc.sliceString(node.from, node.to);
         const href = raw.startsWith('<') && raw.endsWith('>') ? raw.slice(1, -1) : raw;
-        if (/^https?:\/\//.test(href) || noteHref(href)) { open(href); return true; }
+        if (/^https?:\/\//.test(href) || noteHref(href) || attachmentHref(href)) { open(href); return true; }
       }
       if (node.name !== 'Link') return false;
       const link = markdownLink(node, view.state.doc.toString());
-      if (!link || (!/^https?:\/\//.test(link.href) && !noteHref(link.href))) return false;
+      if (!link || (!/^https?:\/\//.test(link.href) && !noteHref(link.href) && !attachmentHref(link.href))) return false;
       open(link.href); return true;
     } }),
     previewExtension({ mode: () => mode, folded: () => folded, toggleFold, toggleTask, open, noteExists, renderInline: (text, from, state) => renderSpelling(text, from, state, renderInline) }),
@@ -137,9 +145,11 @@ const view: EditorView = new EditorView({
   ] })
 });
 spelling.attach(view);
+attachments.attach(view, document.querySelector<HTMLButtonElement>('#attach-files'));
 function setMode(next: Mode) {
   mode = next;
   spelling.setMode(mode);
+  attachments.update();
   fileTitle.mode(mode);
   view.dom.dataset.mode = mode;
   editor.hidden = mode === 'reading'; reading.hidden = mode !== 'reading';
@@ -163,6 +173,7 @@ function revealRequestedLine() {
 }
 function markConflict() {
   conflict = true;
+  attachments.update();
   view.dispatch({ effects: editable.reconfigure(EditorView.editable.of(false)) });
   message('The document changed elsewhere. Save your local draft in a separate editor before loading the current file.', true);
   if (mode === 'reading') render();
@@ -179,7 +190,12 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-mode]')
 document.querySelector<HTMLInputElement>('#line-numbers')!.addEventListener('change', event => send({ type: 'lineNumbers', value: (event.target as HTMLInputElement).checked }));
 window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
   const data = event.data;
-  if (data.type === 'spelling' || data.type === 'spellingActions' || data.type === 'spellingApplied') {
+  if (data.type === 'attachmentIndex') {
+    attachmentNames = new Set(data.names.map(name => name.normalize('NFC').toLowerCase()));
+    view.dispatch({ effects: refresh.of() }); if (mode === 'reading') render();
+  } else if (data.type === 'attachments') {
+    attachments.receive(data);
+  } else if (data.type === 'spelling' || data.type === 'spellingActions' || data.type === 'spellingApplied') {
     spelling.receive(data);
   } else if (data.type === 'noteIndex') {
     notes = data.entries; currentNote = data.current; hasNoteIndex = true;
@@ -187,7 +203,7 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
   } else if (data.type === 'revealLine') {
     requestedLine = data.line; revealRequestedLine();
   } else if (data.type === 'documentInfo') {
-    renaming = false; fileTitle.finished(); fileTitle.update(data.name, data.canRename, data.error); fileTitle.mode(mode);
+    renaming = false; attachments.update(); fileTitle.finished(); fileTitle.update(data.name, data.canRename, data.error); fileTitle.mode(mode);
     view.dispatch({ effects: editable.reconfigure(EditorView.editable.of(ready && !conflict)) });
     if (mode === 'reading') render();
   } else if (data.type === 'settings') {
@@ -222,11 +238,11 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
       if (dirty && view.state.doc.toString() !== text) { markConflict(); return; }
       if (!conflict) load(text);
     }
-    persist(); if (mode === 'reading') render(); revealRequestedLine();
+    attachments.update(); persist(); if (mode === 'reading') render(); revealRequestedLine();
   } else if (data.type === 'draftSaved') {
     conflict = false; pending = undefined; load(hostText);
     view.dispatch({ effects: editable.reconfigure(EditorView.editable.of(true)) });
-    notice.hidden = true; persist(); if (mode === 'reading') render();
+    notice.hidden = true; attachments.update(); persist(); if (mode === 'reading') render();
   } else if (data.type === 'error') message(data.message, conflict);
 });
 setMode(mode);

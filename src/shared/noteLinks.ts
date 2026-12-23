@@ -1,3 +1,4 @@
+import { attachmentHref, wikiAttachmentPath, wikiFileCandidate, decodeWikiPath } from './attachments';
 import { parser, GFM, type MarkdownConfig } from '@lezer/markdown';
 import { frontmatter } from './frontmatter';
 import type { SyntaxNode } from '@lezer/common';
@@ -22,18 +23,21 @@ export function wikiLink(raw: string) {
   const hash = target.indexOf('#');
   const file = hash < 0 ? target : target.slice(0, hash);
   const fragment = hash < 0 ? '' : target.slice(hash);
-  const label = pipe < 0 ? file.split('/').pop()!.replace(/\.md$/i, '') + fragment : inner.slice(pipe + 1);
+  const attachment = wikiAttachmentPath(target) ?? wikiFileCandidate(wikiHref(target));
+  const label = pipe < 0 ? (attachment ?? decodeWikiPath(file)).split('/').pop()!.replace(/\.md$/i, '') + fragment : inner.slice(pipe + 1);
   return { target, label };
 }
 export const wikiHref = (target: string) => wikiPrefix + encodeURIComponent(target);
 export function noteHref(href: string): { path: string; heading: string; wiki: boolean } | undefined {
   try {
+    if (attachmentHref(href)) return undefined;
     const wiki = href.startsWith(wikiPrefix);
     const target = wiki ? decodeURIComponent(href.slice(wikiPrefix.length)) : href;
+    if (wiki && wikiAttachmentPath(target.split('#')[0])) return undefined;
     const hash = target.indexOf('#');
     const rawPath = hash < 0 ? target : target.slice(0, hash);
     const rawHeading = hash < 0 ? '' : target.slice(hash + 1);
-    const path = wiki ? rawPath : decodeURIComponent(rawPath);
+    const path = wiki ? decodeWikiPath(rawPath) : decodeURIComponent(rawPath);
     const heading = wiki ? rawHeading : decodeURIComponent(rawHeading);
     if (/^[a-z][a-z\d+.-]*:/i.test(path) || path.startsWith('/') || path.includes('\\') || path.includes('?') || [...path + heading].some(char => char.charCodeAt(0) < 32)) return undefined;
     if (!wiki && path && !/\.md$/i.test(path)) return undefined;

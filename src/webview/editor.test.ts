@@ -1,3 +1,5 @@
+import { wikiSyntax, wikiHref } from '../shared/noteLinks';
+import { vi } from 'vitest';
 import { describe, expect, it } from 'vitest';
 import { EditorState, EditorSelection } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
@@ -112,4 +114,18 @@ describe('Live Preview', () => {
     expect(view.contentDOM.textContent).toContain('Child');
     view.destroy();
   });
+});
+
+it('renders wiki attachments literally and opens them without missing-note styling', () => {
+  const open = vi.fn();
+  const doc = '[[attachments/_report_.pdf]]\n\nEnd';
+  const view = new EditorView({ parent: document.body, state: EditorState.create({
+    doc, selection: { anchor: doc.length }, extensions: [markdown({ extensions: [wikiSyntax] }), previewExtension({ mode: () => 'livePreview', folded: () => new Set(), toggleFold() {}, toggleTask() {}, open, noteExists: () => false })]
+  }) });
+  try {
+    const link = view.dom.querySelector('a')!;
+    expect(link.textContent).toBe('_report_.pdf'); expect(link.querySelector('em')).toBeNull();
+    expect(link.classList.contains('note-link-missing')).toBe(false);
+    link.click(); expect(open).toHaveBeenCalledWith(wikiHref('attachments/_report_.pdf'));
+  } finally { view.destroy(); }
 });

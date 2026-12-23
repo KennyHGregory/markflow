@@ -68,6 +68,9 @@ Leading YAML appears as a Properties panel in rendered modes. **Edit properties*
 | --- | --- | --- |
 | `markflow.defaultMode` | `"livePreview"` | Initial mode: `"livePreview"`, `"source"`, or `"reading"`. A restored editor retains its selected mode. |
 | `markflow.lineNumbers` | `false` | Show line numbers in Live Preview and Source. Toolbar changes persist in user settings. |
+| `markflow.attachments.location` | `"subfolder"` | Import into `"subfolder"`, `"workspace"`, `"currentFolder"`, or a specified `"folder"`. |
+| `markflow.attachments.subfolder` | `"attachments"` | Subfolder under the current note folder. |
+| `markflow.attachments.folder` | `"attachments"` | Workspace-relative folder used for the `"folder"` location. |
 | `markflow.links.autoUpdateOnRename` | `true` | Update note links during VS Code file/folder renames and moves. |
 
 Command Palette:
@@ -79,9 +82,11 @@ Command Palette:
 
 For spelling suggestions, right-click an underlined word or press **Ctrl+. / Cmd+.** Dictionary actions use the destination shown in the menu. See [spelling behavior](docs/SPELLING.md).
 
+Paste clipboard files/images, drop files, or click **Attach files** in Live Preview or Source to copy attachments into your notes. By default `notes/note.md` stores them in `notes/attachments/`. Files receive filename-only wiki links such as `[[report.pdf]]`; images currently open as files rather than rendering inline. Imports require a saved local note and workspace trust, and allow up to 10 files, 10 MiB each and 20 MiB total.
+
 ## Current limitations
 
-- Images, clipboard attachments, callouts, math, Mermaid, note embeds, selectable theme presets, and rich Live Preview tables/code cards are not implemented yet.
+- Inline image previews, attachment embeds, callouts, math, Mermaid, note embeds, selectable theme presets, and rich Live Preview tables/code cards are not implemented yet.
 - Live Preview supports a subset of Markdown rendering; Source exposes the complete file. Highlights and constrained HTML formatting have limited nested-context support.
 - Note navigation is scoped to the current workspace folder, or the note's folder for standalone files. Hover previews, heading-rename updates, and cross-workspace-folder links are not available.
 - Browser-based VS Code and virtual workspaces are outside the current scope.

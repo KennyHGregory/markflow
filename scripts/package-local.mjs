@@ -21,9 +21,9 @@ try {
   // Staging contains already-verified bundles, without development scripts.
   delete manifest.scripts;
   await writeFile(path.join(temporary, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
-  const output = path.join(root, `markflow-${manifest.version}-local-preview.vsix`);
+  const output = path.join(root, `${manifest.name}-${manifest.version}-local-preview.vsix`);
   execFileSync(process.execPath, [vsce, 'package', '--no-dependencies', '--out', output], { cwd: temporary, stdio: 'inherit' });
-  console.log('LOCAL TEST ONLY: this package uses markflow-local-preview.markflow. Do not upload it to Marketplace.');
+  console.log(`LOCAL TEST ONLY: this package uses ${manifest.publisher}.${manifest.name}. Do not upload it to Marketplace.`);
 } finally {
   await rm(temporary, { recursive: true, force: true });
 }

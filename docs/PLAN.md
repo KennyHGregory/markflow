@@ -73,7 +73,7 @@ Standard CommonMark / GFM plus Obsidian-flavored extensions:
 
 1. Continue full desktop lifecycle validation and cross-platform spelling checks. Code Spell Checker diagnostics, hovers, replacements and dictionary actions are implemented in editing modes.
 2. Note-link enhancements: hover previews, reference-style links, heading-rename updates and cross-workspace-folder support. Workspace indexing, wiki links, heading targets, missing-note creation and file-rename updates are implemented.
-3. Clipboard images and attachments with path and payload safeguards.
+3. Attachment previews and embeds. Clipboard-file/image saving, drop/picker imports, configurable storage and path/payload safeguards are implemented using filename-only wiki file links; inline image rendering remains pending.
 4. Rich Live Preview blocks, selectable themes, callouts, direct property-field editing, and offline math. Properties display, highlights and constrained HTML formatting have already been added in response to showcase rendering feedback.
 
 The MVP checklist below is the target scope, not a completion checklist.
@@ -125,7 +125,8 @@ The installed Code Spell Checker extension is the spelling engine. MarkFlow uses
   - Implemented: `vscode.workspace.onWillRenameFiles` supplies text edits before VS Code file/folder renames and moves. Wiki, note-embed and inline Markdown destinations preserve labels/fragments and use rewritten relative paths. The filesystem index refreshes afterward. This includes title-field renames; external filesystem renames only refresh the index.
   - Host-side scope and realpath checks constrain local note navigation/creation. Missing notes use WorkspaceEdit creation without overwrite and require workspace trust. The webview receives relative filenames/headings, not arbitrary filesystem authority.
 - **Attachments:**
-  - Handle clipboard paste (`image/*`) in the webview, send binary payload to the extension host, write to the configured attachment folder, and insert `![[filename.png]]` at the cursor.
+  - Implemented: clipboard files/images exposed to the webview, file drops and a host file picker copy attachments into configurable folders and insert filename-only wiki file links. The default is an `attachments` subfolder beside the note. Host-side trust, containment, exclusive writes and payload limits apply.
+  - Pending: inline image previews, wiki embeds and link-style selection.
 
 ### 3.4 Synchronization and tooling
 
@@ -141,8 +142,9 @@ The installed Code Spell Checker extension is the spelling engine. MarkFlow uses
 | :--- | :--- | :--- |
 | `markflow.defaultMode` | `"livePreview"` | `"livePreview"` \| `"source"` \| `"reading"` |
 | `markflow.theme` | `"obsidian"` | `"obsidian"` (auto light/dark), `"obsidian-dark"`, `"obsidian-light"`, `"vscode"` |
-| `markflow.attachments.location` | `"subfolder"` | `"subfolder"` \| `"workspaceRoot"` \| `"specifiedFolder"` \| `"currentFolder"` |
-| `markflow.attachments.folder` | `"attachments"` | Folder name/path used when location is `"specifiedFolder"` or `"subfolder"` |
+| `markflow.attachments.location` | `"subfolder"` | `"subfolder"` \| `"workspace"` \| `"folder"` \| `"currentFolder"` |
+| `markflow.attachments.subfolder` | `"attachments"` | Implemented: relative path beneath the current note folder for `"subfolder"` |
+| `markflow.attachments.folder` | `"attachments"` | Implemented: workspace-relative path for `"folder"` |
 | `markflow.links.autoUpdateOnRename` | `true` | Automatically update `[[wiki links]]` when `.md` files are renamed/moved |
 | `markflow.spellcheck.native` | `true` | Enable Chromium/OS spellcheck in editor (in addition to VS Code diagnostics) |
 

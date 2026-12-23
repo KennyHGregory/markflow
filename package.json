@@ -1,6 +1,6 @@
 {
-  "name": "markflow",
-  "displayName": "MarkFlow",
+  "name": "markflow-markdown",
+  "displayName": "MarkFlow Markdown",
   "description": "Markdown editing with Live Preview, Reading Mode, and collapsible outlines.",
   "version": "0.1.0",
   "publisher": "KennyGregory",
@@ -108,6 +108,38 @@
           "type": "boolean",
           "default": true,
           "description": "Update Markdown note links when files or folders are renamed or moved through VS Code."
+        },
+        "markflow.attachments.location": {
+          "type": "string",
+          "enum": [
+            "workspace",
+            "currentFolder",
+            "subfolder",
+            "folder"
+          ],
+          "enumDescriptions": [
+            "Workspace folder (or the note folder for standalone notes).",
+            "Same folder as the current file.",
+            "In a subfolder under the current folder.",
+            "In the folder specified by MarkFlow: Attachments Folder, relative to the workspace folder."
+          ],
+          "default": "subfolder",
+          "scope": "resource",
+          "description": "Default location for new attachments pasted, dropped, or added to a note."
+        },
+        "markflow.attachments.subfolder": {
+          "type": "string",
+          "default": "attachments",
+          "scope": "resource",
+          "minLength": 1,
+          "description": "Subfolder name when attachment location is subfolder. For notes/folder/note.md, attachments are saved to notes/folder/attachments/. Use a relative path without dot or parent components."
+        },
+        "markflow.attachments.folder": {
+          "type": "string",
+          "default": "attachments",
+          "scope": "resource",
+          "minLength": 1,
+          "description": "Attachment folder relative to the current workspace folder (or standalone note folder), used when attachment location is folder. Use a relative path without dot or parent components."
         }
       }
     }

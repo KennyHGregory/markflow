@@ -1,3 +1,4 @@
+import { isAttachmentData, type AttachmentData } from './attachments';
 export type Mode = 'livePreview' | 'source' | 'reading';
 export const isMode = (value: unknown): value is Mode => value === 'livePreview' || value === 'source' || value === 'reading';
 export interface Settings { defaultMode: Mode; lineNumbers: boolean }
@@ -13,8 +14,11 @@ export type HostMessage =
   | { type: 'spelling'; version: number; issues: SpellingIssue[]; available: boolean }
   | { type: 'spellingActions'; request: number; actions: SpellingAction[]; error?: string }
   | { type: 'spellingApplied'; request: number; error?: string }
+  | { type: 'attachmentIndex'; names: string[] }
+  | { type: 'attachments'; request: number; markdown: string; error?: string }
   | { type: 'error'; message: string };
 export type ClientMessage =
+  | { type: 'attachments'; request: number; files?: AttachmentData[] }
   | { type: 'ready' }
   | { type: 'edit'; text: string; version: number; id: number }
   | { type: 'openLink'; href: string }
@@ -29,6 +33,7 @@ export function isClientMessage(value: unknown): value is ClientMessage {
   if (!value || typeof value !== 'object' || !('type' in value)) return false;
   const v = value as Record<string, unknown>;
   switch (v.type) {
+    case 'attachments': return Number.isSafeInteger(v.request) && (v.request as number) >= 0 && (v.files === undefined || isAttachmentData(v.files));
     case 'ready': case 'undo': case 'redo': return true;
     case 'spellingRefresh': case 'installSpelling': return true;
     case 'spellingActions': return Number.isSafeInteger(v.request) && Number.isSafeInteger(v.version) && typeof v.issue === 'string' && v.issue.length < 100;

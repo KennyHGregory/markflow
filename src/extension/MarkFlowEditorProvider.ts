@@ -5,6 +5,7 @@ import { normalize, replacement } from '../shared/text';
 import { renamedFile } from '../shared/filename';
 import { posix } from 'node:path';
 import { NoteLinks } from './NoteLinks';
+import { Attachments } from './Attachments';
 import { Spelling } from './Spelling';
 
 export class MarkFlowEditorProvider implements vscode.CustomTextEditorProvider, vscode.Disposable {
@@ -24,7 +25,10 @@ export class MarkFlowEditorProvider implements vscode.CustomTextEditorProvider, 
     let applying = false;
     let busy = false;
     let renaming = false;
+    let importing = false;
+    const attachments = new Attachments();
     const send = (message: HostMessage) => panel.webview.postMessage(message);
+    const attachmentIndex = async () => { try { await send({ type: 'attachmentIndex', names: await attachments.names(document.uri) }); } catch { /* Untrusted or unreadable scopes do not expose attachment names. */ } };
     const entry = { uri: () => document.uri, send, ready: false }; this.panels.set(panel, entry);
     const index = async () => { if (document.uri.scheme === 'file') { const value = await this.notes.index(document.uri); await send({ type: 'noteIndex', ...value }); } };
     const spelling = new Spelling(() => document, send, () => busy || renaming);
@@ -40,7 +44,7 @@ export class MarkFlowEditorProvider implements vscode.CustomTextEditorProvider, 
     const disposables = [
       spelling,
       this.notes.onDidChange(() => { void index().catch(() => {}); }),
-      panel.onDidChangeViewState(() => { if (panel.active) this.active = panel; }),
+      panel.onDidChangeViewState(() => { if (panel.active) { this.active = panel; void attachmentIndex(); } }),
       vscode.workspace.onDidChangeTextDocument(event => {
         if (event.document.uri.toString() === document.uri.toString() && event.contentChanges.length > 0 && !applying) void snapshot();
       }),
@@ -53,12 +57,28 @@ export class MarkFlowEditorProvider implements vscode.CustomTextEditorProvider, 
         if (!isClientMessage(raw)) return;
         try {
           switch (raw.type) {
+            case 'attachments': {
+              if (importing || renaming) { await send({ type: 'attachments', request: raw.request, markdown: '', error: 'An attachment import or rename is already running.' }); break; }
+              importing = true;
+              let result: { markdown: string; error?: string };
+              try {
+                const source = document.uri;
+                result = await attachments.import(source, raw.files);
+                if (source.toString() !== document.uri.toString()) { result.markdown = ''; result.error = 'The note moved during import. Files were saved at the original location; add their links after the move.'; }
+              } catch (error) { result = { markdown: '', error: error instanceof Error ? error.message : 'Could not import attachments.' }; }
+              finally { importing = false; }
+              // Delivery can reach the client before postMessage resolves; release the import lock first.
+              await send({ type: 'attachments', request: raw.request, ...result });
+              await attachmentIndex();
+              break;
+            }
             case 'spellingRefresh': await spelling.refresh(); break;
             case 'spellingActions': await spelling.suggestions(raw.request, raw.issue, raw.version); break;
             case 'spellingApply': await spelling.apply(raw.request, raw.action, raw.version); break;
             case 'installSpelling': await vscode.commands.executeCommand('workbench.extensions.installExtension', 'streetsidesoftware.code-spell-checker'); break;
             case 'ready': {
               await settings(); await info(); await snapshot(); entry.ready = true;
+              void attachmentIndex();
               void spelling.start().catch(error => send({ type: 'error', message: `Spell checker could not start: ${String(error)}` }));
               const line = this.reveals.get(document.uri.toString());
               if (line !== undefined) { this.reveals.delete(document.uri.toString()); await send({ type: 'revealLine', line }); }
@@ -66,7 +86,7 @@ export class MarkFlowEditorProvider implements vscode.CustomTextEditorProvider, 
             }
             case 'rename': {
               try {
-                if (busy || document.uri.scheme !== 'file' || document.isUntitled) throw new Error('This document cannot be renamed right now.');
+                if (busy || importing || document.uri.scheme !== 'file' || document.isUntitled) throw new Error('This document cannot be renamed right now.');
                 const filename = renamedFile(posix.basename(document.uri.path), raw.title);
                 const target = vscode.Uri.joinPath(document.uri, '..', filename);
                 if (target.toString() === document.uri.toString()) { await info(); break; }
@@ -107,6 +127,7 @@ export class MarkFlowEditorProvider implements vscode.CustomTextEditorProvider, 
             case 'lineNumbers': await vscode.workspace.getConfiguration('markflow', document.uri).update('lineNumbers', raw.value, vscode.ConfigurationTarget.Global); break;
             case 'openLink': {
               if (/^https?:\/\//i.test(raw.href)) { await vscode.env.openExternal(vscode.Uri.parse(raw.href, true)); break; }
+              if (await attachments.open(document.uri, raw.href)) break;
               const note = await this.notes.open(document.uri, raw.href);
               if (!note) break;
               if (note.line !== undefined) this.reveals.set(note.uri.toString(), note.line);
@@ -140,7 +161,7 @@ export class MarkFlowEditorProvider implements vscode.CustomTextEditorProvider, 
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${panel.webview.cspSource} 'unsafe-inline'; img-src 'none'; font-src ${panel.webview.cspSource};">
       <link rel="stylesheet" href="${css}"><title>MarkFlow</title></head><body>
-      <header><label><input id="line-numbers" type="checkbox"> Line numbers</label>
+      <header><button id="attach-files" type="button">Attach files</button><label><input id="line-numbers" type="checkbox"> Line numbers</label>
       <nav aria-label="Editor mode"><button data-mode="livePreview">Live Preview</button><button data-mode="source">Source</button><button data-mode="reading">Reading</button></nav></header>
       <div id="notice" role="status" hidden><span></span><button id="recover" hidden>Save draft copy and reload</button></div>
       <main><div id="editor"></div><article id="reading" hidden aria-label="Markdown reading view"></article></main>
