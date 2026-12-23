@@ -13,7 +13,7 @@ The rendered views also include an editable filename title above Properties/cont
 ## 1. Core Requirements
 
 ### 1.1 Editor Modes
-- **Live Preview (Default):** Shows rendered Markdown inline. When the cursor moves onto or near a Markdown construct (e.g., heading, bold, link, callout, math, code), the raw Markdown syntax for that line/token is revealed for direct editing.
+- **Live Preview (Default):** Shows rendered Markdown inline. When the cursor moves onto or near a Markdown construct (e.g., heading, bold, link, callout, math, code), the raw Markdown syntax for that line/token is revealed for direct editing. Document-level tables use direct rendered-cell editing and row/column controls; Source Mode exposes their full Markdown.
 - **Source Mode:** Raw Markdown editing with optional syntax highlighting and familiar VS Code editing behavior.
 - **Reading Mode:** Clean, distraction-free rendered view (read-only) with clickable links, checkboxes, and copy buttons.
 - **Mode Switching:** Quick toggle via editor title bar button, status bar indicator, and command palette / keybinding.
@@ -73,10 +73,11 @@ Standard CommonMark / GFM plus Obsidian-flavored extensions:
 1. Continue full desktop lifecycle validation and cross-platform spelling checks. Code Spell Checker diagnostics, hovers, replacements and dictionary actions are implemented in editing modes.
 2. Note-link enhancements: hover previews, reference-style links, heading-rename updates and cross-workspace-folder support. Workspace indexing, wiki links, heading targets, missing-note creation and file-rename updates are implemented.
 3. Embed enhancements: nested/block/canvas/search embeds, remote resources and attachment rename-link updates. Local images/audio/video/PDFs and Markdown note/heading embeds, previewable-file import syntax and file/path completion are implemented.
-4. Rich Live Preview blocks, selectable themes, callouts, direct property-field editing, and offline math. Properties display, highlights and constrained HTML formatting have already been added in response to showcase rendering feedback.
+4. Remaining nested Live Preview formatting, selectable themes, callouts, direct property-field editing, and offline math. Tables, nested blockquotes, code cards and horizontal rules now render in Live Preview, with direct cell editing and row/column controls for document-level tables. Properties display, highlights and constrained HTML formatting have already been added in response to showcase rendering feedback.
 
 ### Additional implemented features
 
+- Rich Live Preview tables, nested blockquotes, highlighted code cards with language badges/copy buttons, and horizontal rules; direct cell editing and row/column controls for document-level tables, source reveal for other blocks, persistent card styling/syntax colors while editing code, and shared Reading Mode code cards.
 - Editable filename title, YAML Properties display/source editing, highlights and constrained HTML text formatting.
 - Wiki/Markdown note navigation, heading targets, indexing, safe creation and note-reference updates during VS Code file/folder renames.
 - All-file wiki autocomplete excluding the current file, filename/path filtering, Enter/Tab acceptance, and the compact filename/folder popup.
@@ -88,7 +89,7 @@ Implemented does not imply complete platform or native-interaction verification.
 ### Remaining MVP targets
 
 - Nested/block/canvas/search embeds, remote images, PDF text selection/search/annotations, attachment rename-link updates and link-style selection.
-- Rich Live Preview parity for tables, blockquotes, code cards and horizontal rules.
+- Rich Live Preview blocks inside list items and remaining nested-formatting parity, including direct table editing inside blockquotes; multi-cell paste and AutoFill. Document-level tables, nested blockquotes, highlighted code cards with copy controls and horizontal rules are implemented.
 - Hidden/dimmed `%%comments%%` and other unfinished syntax described in [FEATURES.md](FEATURES.md).
 - Selectable theme presets and the proposed theme setting.
 - Remaining desktop save/undo/redo, accessibility, IME, large-note and cross-platform validation.
@@ -113,7 +114,7 @@ Implemented does not imply complete platform or native-interaction verification.
   - Preserves native VS Code file lifecycle: dirty state, auto-save, undo/redo, Git diffs, and workspace search.
   - Configured with `"priority": "default"` for `*.md` in `package.json` so MarkFlow is the default Markdown editor on install (users can still use *Reopen Editor With...* for VS Code's built-in editor).
 - **Editor Engine (Webview):** **CodeMirror 6** (TypeScript), matching Obsidian's architecture.
-  - **Live Preview:** CM6 state fields provide decorations that change block layout, including folding and future block widgets. Reveal heading markers on the active heading line. Reveal list/task prefixes only when a caret or selection touches the prefix; reveal inline format/link markers only within that parsed span. Properties and standalone HTML/highlight preview widgets retain block/paragraph source editing. Use parser structure rather than line-only regexes for fold ranges; regexes are limited to local syntax within known parsed constructs.
+  - **Live Preview:** CM6 state fields provide decorations that change block layout, including folding and rendered block widgets. Document-level tables retain a persistent cell-editing widget and send ordinary document transactions; other block previews reveal source on entry. Reveal heading markers on the active heading line. Reveal list/task prefixes only when a caret or selection touches the prefix; reveal inline format/link markers only within that parsed span. Properties and standalone HTML/highlight preview widgets retain block/paragraph source editing. Use parser structure rather than line-only regexes for fold ranges; regexes are limited to local syntax within known parsed constructs.
   - **Source Mode:** Same CM6 instance with syntax-hiding and folding decorations disabled; source-only decorations provide heading sizes and muted gray markers while preserving every character. Mode switches retain editor state.
   - **Reading Mode:** Clean rendered HTML view (or read-only rendered CM6/HTML surface) with clickable links, interactive checkboxes, and code copy buttons.
 

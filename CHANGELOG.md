@@ -6,6 +6,11 @@ All notable changes to MarkFlow are recorded here, newest first. Work in progres
 
 ### Added
 
+- Editable Live Preview table cells, row numbers and column letters, hover plus buttons for adding rows/columns, and context menus for inserting, moving, duplicating, deleting, aligning and sorting. Tab/Enter navigate cells and can append rows; Source retains access to table Markdown.
+
+- Live Preview tables with aligned columns and inline formatting, nested blockquotes, code cards and horizontal rules. Tables retain cell editing; clicking or selecting other blocks reveals their Markdown source.
+- Code cards in Live Preview and Reading include language badges, Copy buttons and bundled highlighting for JavaScript/TypeScript, Python, JSON, YAML, SQL, shell, diff, CSS and HTML.
+
 - Obsidian-style local file embeds in Live Preview and Reading: images with dimensions, audio/video controls, PDF pages with page navigation, Markdown notes/heading sections, and local Markdown images. Unsupported files and missing/ambiguous targets show file/error cards.
 - Embed autocomplete after `![[`, host-validated preview resources, live preview refresh, bundled PDF.js worker/font/decoding assets, and host/browser embed regression checks.
 - Wiki-link autocomplete excludes the current document and includes all other regular file types throughout the workspace folder, with filename-only attachment targets, paths for duplicate names, live current-note headings, and file-list refresh after filesystem changes.
@@ -13,6 +18,10 @@ All notable changes to MarkFlow are recorded here, newest first. Work in progres
 - Attachment location settings with a default `attachments` subfolder beside the current note, plus workspace-root, same-folder, and specified-folder options.
 
 ### Fixed
+
+- Code-fence language labels use readable theme text colors when their syntax is visible in Live Preview or Source.
+
+- Center table add-strip plus icons in both directions and retain a single border where each strip meets the table.
 
 - Embedded PDFs load and navigate pages in VS Code using a standalone blob worker, with font/character-map/decoder reads handled by the main webview and cleanup when previews close. Failed or stalled startup shows an error instead of remaining on Loading PDF.
 - Up/Down arrow navigation in Live Preview stops on adjacent embed lines and reveals their Markdown syntax, including Shift selection, instead of skipping rendered images.
@@ -22,6 +31,14 @@ All notable changes to MarkFlow are recorded here, newest first. Work in progres
 - Resize the Marketplace icon to 256×256 pixels to meet its maximum image dimensions.
 
 ### Changed
+
+- Tighten rendered table cell padding and line spacing in Live Preview and Reading Mode to match the reference.
+
+- Live Preview table edits keep Markdown source neatly padded with aligned columns, pipe separators and matching separator dashes. Source-mode table rows use a monospace font.
+
+- Live Preview code blocks keep their rounded background, monospace text and language-aware syntax colors while editing, with readable fences inside the card.
+
+- Table add-row and add-column controls use slimmer hover strips and smaller, thin muted plus icons to match the rendering reference.
 
 - Embedded PDFs default to fitting a whole page inside a viewer proportional to the PDF’s page dimensions (US Letter fallback), avoiding wide empty side gutters. Zoom scrolls internally without enlarging the embed; controls include page entry/list/navigation, fit and zoom options, rotation, Open file and source editing.
 - Successful embeds omit the filename header and generic card frame; PDFs retain their toolbar and page backdrop. Failed and unsupported embeds retain labeled cards and file actions.

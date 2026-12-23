@@ -1,3 +1,5 @@
+import { mount } from './browser-harness.mjs';
+import { checkTableEditing } from './table-editing-checks.mjs';
 import { checkPdfViewer } from './pdf-viewer-checks.mjs';
 import { createServer } from 'node:http';
 import { pdfFixture, wavFixture } from './embed-fixtures.mjs';
@@ -6,51 +8,6 @@ import { mkdir, readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
-async function mount(page, source, resourceBase) {
-  await page.setContent((resourceBase ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${resourceBase} 'wasm-unsafe-eval'; worker-src ${resourceBase} blob:; connect-src ${resourceBase}; img-src ${resourceBase}; media-src ${resourceBase}; style-src ${resourceBase} 'unsafe-inline'; font-src ${resourceBase} blob:;">` : '') + '<header><label><input id="line-numbers" type="checkbox"> Line numbers</label><nav><button data-mode="livePreview">Live Preview</button><button data-mode="source">Source</button><button data-mode="reading">Reading</button></nav></header><div id="notice" hidden><span></span><button id="recover" hidden>Save draft copy and reload</button></div><main><div id="editor"></div><article id="reading" hidden></article></main>');
-  await page.evaluate(source => {
-    window.markflowMessages = [];
-    window.markflowNativeLinks = [];
-    // VS Code's webview handles bubbling anchor clicks even if defaultPrevented.
-    window.addEventListener('click', event => {
-      if (!event.isTrusted) return;
-      const anchor = event.composedPath().find(element => element instanceof HTMLAnchorElement && element.href);
-      if (anchor) { window.markflowNativeLinks.push(anchor.href); event.preventDefault(); }
-    });
-    window.markflowDocument = source;
-    window.markflowVersion = 1;
-    window.acquireVsCodeApi = () => ({
-      getState() {}, setState() {},
-      postMessage(message) {
-        window.markflowMessages.push(message);
-        const send = data => setTimeout(() => window.dispatchEvent(new MessageEvent('message', { data })), 0);
-        if (message.type === 'ready') {
-          send({ type: 'settings', settings: { defaultMode: 'livePreview', lineNumbers: false } });
-          send({ type: 'snapshot', text: window.markflowDocument, version: window.markflowVersion });
-        } else if (message.type === 'lineNumbers') {
-          send({ type: 'settings', settings: { defaultMode: 'livePreview', lineNumbers: message.value } });
-        } else if (message.type === 'spellingActions') {
-          send({ type: 'spellingActions', request: message.request, actions: [{ id: 'fix-' + message.issue, title: 'Replace with misspelling' }, { id: 'dictionary-' + message.issue, title: 'Add to workspace dictionary' }] });
-        } else if (message.type === 'spellingApply') {
-          const issue = window.testSpellingIssues.find(issue => message.action.endsWith('-' + issue.id));
-          if (message.action.startsWith('fix-')) {
-            window.markflowDocument = window.markflowDocument.slice(0, issue.from) + 'misspelling' + window.markflowDocument.slice(issue.to);
-            send({ type: 'snapshot', text: window.markflowDocument, version: ++window.markflowVersion });
-          }
-          send({ type: 'spelling', version: window.markflowVersion, issues: [], available: true });
-          send({ type: 'spellingApplied', request: message.request });
-        } else if (message.type === 'edit') {
-          window.markflowDocument = message.text;
-          send({ type: 'snapshot', text: message.text, version: ++window.markflowVersion, ack: message.id, accepted: true });
-        }
-      }
-    });
-  }, source);
-  await page.addStyleTag({ path: path.join(root, 'dist/webview.css') });
-  const script = await page.addScriptTag(resourceBase ? { url: resourceBase + '/webview.js' } : { path: path.join(root, 'dist/webview.js') });
-  if (resourceBase) await script.evaluate((node, base) => { node.dataset.pdfWorker = base + '/pdf.worker.min.mjs'; }, resourceBase);
-  await page.locator('.cm-content[contenteditable="true"]').waitFor();
-}
 const assets = new Map([
   ['/art.svg', { mime: 'image/svg+xml', bytes: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="#835eec"/><circle cx="80" cy="45" r="25" fill="#dadada"/></svg>') }],
   ['/sound.wav', { mime: 'audio/wav', bytes: wavFixture() }],
@@ -221,6 +178,39 @@ try {
   assert.equal(await sourceStyle.locator('.mf-heading-token').last().evaluate(element => getComputedStyle(element).color), 'rgb(218, 218, 218)', 'Heading text stays light');
   assert.equal(await sourceStyle.locator('.cm-line').evaluateAll(elements => elements.map(element => element.textContent).join('\n')), rawSource, 'Source styling preserves all Markdown characters');
   await sourceStyle.screenshot({ path: path.join(root, 'test-results/source-neutral.png'), fullPage: true });
+  const fenceSyntax = await browser.newPage();
+  const fenceSource = '```javascript\nconst message = "Hello";\n```\n\nEnd';
+  await mount(fenceSyntax, fenceSource);
+  for (const theme of ['vscode-dark', 'vscode-light']) {
+    await fenceSyntax.evaluate(theme => { document.body.classList.remove('vscode-dark', 'vscode-light'); document.body.classList.add(theme); }, theme);
+    for (const mode of ['Live Preview', 'Source']) {
+      await fenceSyntax.getByRole('button', { name: mode, exact: true }).click();
+      const label = fenceSyntax.locator('.code-fence-info');
+      assert.equal(await label.textContent(), 'javascript');
+      if (mode === 'Live Preview') {
+        assert.equal(await fenceSyntax.locator('.code-edit-line').count(), 3);
+        assert.equal(await fenceSyntax.locator('.code-token-colors .tok-keyword').textContent(), 'const');
+        assert(await fenceSyntax.locator('.code-edit-line').evaluateAll((lines, theme) => lines.every(line => getComputedStyle(line).backgroundColor === (theme === 'vscode-dark' ? 'rgb(35, 35, 35)' : 'rgb(243, 243, 243)')), theme), 'Code editing retains the card background on every line');
+        assert.equal(await fenceSyntax.locator('.code-edit-start').evaluate(line => getComputedStyle(line).borderTopLeftRadius), '6px');
+        assert(await fenceSyntax.locator('.code-fence-marker').evaluateAll((markers, theme) => markers.every(marker => [marker, ...marker.querySelectorAll('span')].every(element => getComputedStyle(element).color === (theme === 'vscode-dark' ? 'rgb(179, 179, 179)' : 'rgb(102, 102, 102)'))), theme), 'Visible fences remain readable inside the editing card');
+      } else assert.equal(await fenceSyntax.locator('.code-edit-line').count(), 0);
+
+      assert(await label.evaluate(element => getComputedStyle(element).color === getComputedStyle(document.body).color && [...element.querySelectorAll('span')].every(span => getComputedStyle(span).color === getComputedStyle(document.body).color)), 'Fence labels match readable theme text in both editing modes');
+    }
+  }
+  assert.equal(await fenceSyntax.evaluate(() => window.markflowDocument), fenceSource);
+  await fenceSyntax.evaluate(() => { document.body.classList.remove('vscode-light'); document.body.classList.add('vscode-dark'); });
+  await fenceSyntax.getByRole('button', { name: 'Live Preview', exact: true }).click();
+  await fenceSyntax.locator('.code-edit-line').nth(1).click();
+  await fenceSyntax.keyboard.press('End'); await fenceSyntax.keyboard.type(' // typed');
+  await fenceSyntax.waitForFunction(() => window.markflowDocument.includes(' // typed'));
+  assert.equal(await fenceSyntax.locator('.code-token-colors .tok-keyword').textContent(), 'const');
+  assert.equal(await fenceSyntax.locator('.code-token-colors .tok-comment').textContent(), '// typed');
+  await fenceSyntax.screenshot({ path: path.join(root, 'test-results/code-card-editing.png'), fullPage: true });
+  await fenceSyntax.locator('.cm-line').filter({ hasText: /^End$/ }).click();
+  assert.equal(await fenceSyntax.locator('.code-edit-line').count(), 0);
+  assert((await fenceSyntax.locator('pre.code-card code').textContent()).includes('// typed'));
+
   const taskSyntax = await browser.newPage();
   await mount(taskSyntax, '- [ ] Unchecked\n- [x] Checked');
   await taskSyntax.evaluate(() => document.body.classList.add('vscode-dark'));
@@ -510,7 +500,54 @@ try {
   await embedded.getByRole('button', { name: 'Source', exact: true }).click();
   assert.equal(await embedded.locator('#editor .mf-embed').count(), 0);
   assert((await embedded.locator('.cm-content').textContent()).includes('![[art.svg|160x90]]'));
+  const rich = await browser.newPage({ viewport: { width: 1100, height: 1000 } });
+  rich.on('pageerror', error => errors.push(error.message));
+  const richSource = '| Left | Center | Right |\n| :--- | :---: | ---: |\n| **bold** | `code` | [site](https://example.com) |\n\n> Outer\n>\n> > Nested **quote**\n\n```js\nconst value = "safe <tag>";\n  console.log(value);\n```\n\n***\n\nEnd';
+  await mount(rich, richSource);
+  await rich.locator('.cm-line').filter({ hasText: /^End$/ }).click();
+  assert.equal(await rich.locator('.block-preview, .table-preview').count(), 4);
+  assert.equal(await rich.locator('.table-cell[data-table-row="0"][data-table-column="1"]').evaluate(cell => getComputedStyle(cell.parentElement).textAlign), 'center');
+  assert.equal(await rich.locator('.table-cell[data-table-row="1"][data-table-column="2"]').evaluate(cell => getComputedStyle(cell.parentElement).textAlign), 'right');
+  assert.equal(await rich.locator('blockquote blockquote strong').textContent(), 'quote');
+  assert.equal(await rich.locator('blockquote').first().evaluate(element => getComputedStyle(element).borderLeftWidth), '2px');
+  assert.equal(await rich.locator('.tok-keyword').textContent(), 'const');
+  await rich.evaluate(() => { window.copiedCode = null; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.copiedCode = text; } } }); });
+  await rich.getByRole('button', { name: 'Copy code', exact: true }).click();
+  assert.equal(await rich.evaluate(() => window.copiedCode), 'const value = "safe <tag>";\n  console.log(value);\n');
+  assert.equal(await rich.locator('.block-preview, .table-preview').count(), 4, 'Copy retains preview');
+  await rich.getByRole('link', { name: 'site', exact: true }).click({ modifiers: ['ControlOrMeta'] });
+  assert.equal(await rich.evaluate(() => window.markflowMessages.filter(message => message.type === 'openLink').length), 1);
+  for (const selector of ['blockquote blockquote strong', 'pre code', 'hr']) {
+    await rich.locator(selector).click();
+    assert.equal(await rich.locator('.block-preview, .table-preview').count(), 3, 'Click reveals the selected block source');
+    await rich.locator('.cm-line').filter({ hasText: /^End$/ }).click();
+    assert.equal(await rich.locator('.block-preview, .table-preview').count(), 4);
+  }
+  await rich.evaluate(() => document.body.classList.add('vscode-dark'));
+  assert.equal(await rich.locator('.tok-keyword').evaluate(element => getComputedStyle(element).color), 'rgb(237, 158, 203)');
+  assert.equal(await rich.locator('blockquote').first().evaluate(element => getComputedStyle(element).color), 'rgb(218, 218, 218)');
+  await rich.screenshot({ path: path.join(root, 'test-results/rich-live-preview.png'), fullPage: true });
+  await rich.setViewportSize({ width: 420, height: 850 });
+  assert(await rich.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Block previews fit narrow views');
+  await rich.setViewportSize({ width: 1100, height: 1000 });
+  await rich.getByRole('button', { name: 'Reading', exact: true }).click();
+  assert.equal(await rich.locator('#reading table, #reading > blockquote, #reading pre, #reading hr').count(), 4);
+  await rich.getByRole('button', { name: 'Copy code', exact: true }).click();
+  assert.equal(await rich.getByRole('button', { name: 'Copy code', exact: true }).textContent(), 'Copied');
+  await rich.getByRole('button', { name: 'Source', exact: true }).click();
+  assert.equal(await rich.locator('#editor .block-preview').count(), 0);
+  await rich.locator('.cm-content').focus();
+  await rich.keyboard.press('ControlOrMeta+End');
+  await rich.keyboard.press('ArrowUp');
+  await rich.getByRole('button', { name: 'Live Preview', exact: true }).click();
+  await rich.locator('.cm-content').focus();
+  await rich.keyboard.press('ArrowUp');
+  assert.equal(await rich.locator('#editor hr').count(), 0, 'ArrowUp enters the adjacent rendered rule');
+  assert.equal(await rich.evaluate(() => window.markflowDocument), richSource, 'Preview interactions never modify Markdown');
+  const tables = await browser.newPage({ viewport: { width: 1100, height: 1000 } });
+  tables.on('pageerror', error => errors.push(error.message));
+  await checkTableEditing(tables, mount, root);
   assert.deepEqual(embedErrors, []);
   assert.deepEqual(errors, []);
-  console.log('Browser checks passed: links, folding, tasks, modes, cursors, and showcase Properties/headings/highlights/HTML rendering.');
+  console.log('Browser checks passed: links, folding, tasks, modes, cursors, rich blocks/code copying, and showcase Properties/headings/highlights/HTML rendering.');
 } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }

@@ -129,3 +129,90 @@ it('renders wiki attachments literally and opens them without missing-note styli
     link.click(); expect(open).toHaveBeenCalledWith(wikiHref('attachments/_report_.pdf'));
   } finally { view.destroy(); }
 });
+
+it('previews tables, nested quotes, code cards and rules, revealing source on click and selection', () => {
+  let mode: Mode = 'livePreview';
+  const doc = '| Left | Center | Right |\n| :--- | :---: | ---: |\n| **bold** | `code` | [site](https://example.com) |\n\n> Outer\n>\n> > Nested **quote**\n\n```js\nconst value = "safe <tag>";\n  console.log(value);\n```\n\n***\n\nEnd';
+  const open = vi.fn();
+  const view = new EditorView({ parent: document.body, state: EditorState.create({ doc, selection: { anchor: doc.length }, extensions: [markdown({ extensions: [GFM] }), previewExtension({ mode: () => mode, folded: () => new Set(), toggleFold() {}, toggleTask() {}, open })] }) });
+  try {
+    expect(view.dom.querySelectorAll('.block-preview, .table-preview')).toHaveLength(4);
+    expect(view.dom.querySelector('td strong')?.textContent).toBe('bold');
+    expect(view.dom.querySelector<HTMLElement>('.table-cell[data-table-row="0"][data-table-column="1"]')?.parentElement?.style.textAlign).toBe('center');
+    expect(view.dom.querySelector('.table-cell[data-table-column="2"] a')?.textContent).toBe('site');
+    (view.dom.querySelector('td a') as HTMLElement).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, ctrlKey: true }));
+    expect(open).toHaveBeenCalledWith('https://example.com');
+    expect(view.dom.querySelector('blockquote blockquote strong')?.textContent).toBe('quote');
+    expect(view.dom.querySelector('.code-language')?.textContent).toBe('js');
+    expect(view.dom.querySelector('.code-card code')?.textContent).toBe('const value = "safe <tag>";\n  console.log(value);\n');
+    expect(view.dom.querySelector('.tok-keyword')?.textContent).toBe('const');
+    expect(view.dom.querySelector('hr')).not.toBeNull();
+    for (const [selector, raw] of [['blockquote', '> Outer'], ['pre code', '```js'], ['hr', '***']]) {
+      (view.dom.querySelector(selector) as HTMLElement).click();
+      expect(view.contentDOM.textContent).toContain(raw);
+      view.dispatch({ selection: { anchor: doc.length } });
+    }
+    view.dispatch({ selection: EditorSelection.range(doc.indexOf('Nested'), doc.indexOf('console')) });
+    expect(view.dom.querySelector('blockquote, pre')).toBeNull();
+    mode = 'source'; view.dispatch({ effects: refresh.of() });
+    expect(view.dom.querySelector('.block-preview')).toBeNull();
+    expect(view.state.doc.toString()).toBe(doc);
+  } finally { view.destroy(); }
+});
+
+it('keeps block previews compatible with heading folds and document edits', () => {
+  const folded = new Set<number>();
+  const doc = '# Section\n\n> Quote\n\n```unknown\n**literal**\n```\n\n---\n\n# Peer';
+  const view = new EditorView({ parent: document.body, state: EditorState.create({ doc, selection: { anchor: doc.length }, extensions: [markdown(), previewExtension({ mode: () => 'livePreview', folded: () => folded, toggleFold() {}, toggleTask() {}, open() {} })] }) });
+  try {
+    expect(view.dom.querySelectorAll('.block-preview')).toHaveLength(3);
+    folded.add(0); view.dispatch({ effects: refresh.of() });
+    expect(view.dom.querySelector('.block-preview')).toBeNull();
+    folded.clear(); view.dispatch({ effects: refresh.of() });
+    view.dispatch({ changes: { from: doc.indexOf('Quote'), to: doc.indexOf('Quote') + 5, insert: 'Updated' } });
+    expect(view.dom.querySelector('blockquote')?.textContent).toContain('Updated');
+    expect(view.dom.querySelector('pre code')?.textContent).toContain('**literal**');
+    expect(view.dom.querySelector('pre strong')).toBeNull();
+  } finally { view.destroy(); }
+});
+
+it('keeps active code in a card with language-aware colors, fences and literal source while typing', () => {
+  let mode: Mode = 'livePreview';
+  const doc = '| A |\n| --- |\n| one |\n\n```javascript\nconst message = "Hello";\n\nconsole.log(message);\n```\n\nEnd';
+  const view = new EditorView({ parent: document.body, state: EditorState.create({ doc, selection: { anchor: doc.indexOf('Hello') + 2 }, extensions: [markdown({ extensions: [GFM] }), previewExtension({ mode: () => mode, folded: () => new Set(), toggleFold() {}, toggleTask() {}, open() {} })] }) });
+  try {
+    expect(view.dom.querySelector('pre.code-card')).toBeNull();
+    expect(view.dom.querySelector('.code-edit-start')?.textContent).toBe('```javascript');
+    expect(view.dom.querySelector('.code-edit-end')?.textContent).toBe('```');
+    expect(view.dom.querySelector('.code-token-colors .tok-keyword')?.textContent).toBe('const');
+    expect(view.dom.querySelector('.code-token-colors .tok-string')?.textContent).toBe('"Hello"');
+    expect(view.dom.querySelector('.table-preview')).not.toBeNull();
+    const from = view.state.doc.toString().indexOf('Hello');
+    view.dispatch({ changes: { from, to: from + 5, insert: '<tag>world</tag>' } });
+    expect(view.dom.querySelector('.code-token-colors .tok-string')?.textContent).toBe('"<tag>world</tag>"');
+    expect(view.dom.querySelector('tag')).toBeNull();
+    const changed = view.state.doc.toString();
+    mode = 'source'; view.dispatch({ effects: refresh.of() });
+    expect(view.dom.querySelector('.code-edit-line')).toBeNull();
+    expect(view.state.doc.toString()).toBe(changed);
+    mode = 'livePreview'; view.dispatch({ effects: refresh.of() });
+    view.dispatch({ selection: { anchor: view.state.doc.length } });
+    expect(view.dom.querySelector('.code-edit-line')).toBeNull();
+    expect(view.dom.querySelector('pre.code-card code')?.textContent).toContain('<tag>world</tag>');
+  } finally { view.destroy(); }
+});
+
+it('updates editable-code highlighting after changing its language and handles incomplete fences', () => {
+  const doc = '```javascript\nconst count = 12;\n```\n\nEnd';
+  const view = new EditorView({ parent: document.body, state: EditorState.create({ doc, selection: { anchor: 3 }, extensions: [markdown(), previewExtension({ mode: () => 'livePreview', folded: () => new Set(), toggleFold() {}, toggleTask() {}, open() {} })] }) });
+  try {
+    expect(view.dom.querySelector('.tok-keyword')?.textContent).toBe('const');
+    view.dispatch({ changes: { from: 3, to: 13, insert: 'unknown' } });
+    expect(view.dom.querySelector('.code-fence-info')?.textContent).toBe('unknown');
+    expect(view.dom.querySelector('.tok-keyword')).toBeNull();
+    const close = view.state.doc.toString().lastIndexOf('```');
+    view.dispatch({ changes: { from: close, to: close + 3 } });
+    expect(view.dom.querySelector('.code-edit-end')?.textContent).toBe('End');
+    expect(view.state.doc.toString()).toContain('const count = 12;');
+  } finally { view.destroy(); }
+});

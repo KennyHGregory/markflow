@@ -158,6 +158,7 @@
     "screenshots": "npm run build && node scripts/capture-screenshots.mjs",
     "test:integration": "npm run build && node scripts/test-extension.mjs",
     "test:browser": "npm run build && node scripts/test-browser.mjs",
+    "test:tables": "npm run build && node scripts/test-tables.mjs",
     "test:vscode-ui": "npm run build && node scripts/test-vscode-ui.mjs",
     "test:spelling": "npm run build && node scripts/test-spelling.mjs",
     "test:spelling-ui": "npm run build && node scripts/test-spelling-ui.mjs",
@@ -172,8 +173,16 @@
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.8.0",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
     "@codemirror/lang-markdown": "^6.3.0",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/lang-yaml": "^6.1.4",
     "@codemirror/language": "^6.10.0",
+    "@codemirror/legacy-modes": "^6.5.5",
     "@codemirror/state": "^6.5.0",
     "@codemirror/view": "^6.36.0",
     "@lezer/common": "^1.2.0",
@@ -183,6 +192,7 @@
     "markdown-it": "^14.1.0",
     "markdown-it-mark": "^4.0.0",
     "pdfjs-dist": "^6.5.438",
+    "string-width": "^7.2.0",
     "yaml": "^2.9.1"
   },
   "devDependencies": {

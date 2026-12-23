@@ -1,3 +1,4 @@
+import { hydrateCodeCards } from './codeCards';
 import { activateLink } from './linkActivation';
 import { rebaseEmbedHref, MAX_EMBEDS, type EmbedReference, type EmbedResource } from '../shared/embeds';
 import { renderReading } from './readingMode';
@@ -37,6 +38,7 @@ export function createEmbed(ref: Pick<EmbedReference, 'key' | 'label'>, open: (h
   else if (resource.kind === 'note') {
     const content = document.createElement('span'); content.className = 'mf-embed-note';
     content.innerHTML = renderReading(resource.text ?? '', false);
+    hydrateCodeCards(content);
     for (const link of content.querySelectorAll<HTMLAnchorElement>('a')) {
       const href = rebaseEmbedHref(link.getAttribute('href') ?? '', resource.source ?? '');
       link.setAttribute('href', href);

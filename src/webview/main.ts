@@ -156,7 +156,7 @@ const view: EditorView = new EditorView({
       if (!link || (!/^https?:\/\//.test(link.href) && !noteHref(link.href) && !attachmentHref(link.href))) return false;
       open(link.href); return true;
     } }),
-    previewExtension({ mode: () => mode, folded: () => folded, toggleFold, toggleTask, open, noteExists, renderInline: (text, from, state) => renderSpelling(text, from, state, renderInline) }),
+    previewExtension({ mode: () => mode, folded: () => folded, toggleFold, toggleTask, open, noteExists, renderTableCell: (text, from, state) => renderSpelling(text, from, state, raw => renderInline(raw.replace(/\\\|/g, '|'))), renderBlock: (text, from, state) => renderSpelling(text, from, state, renderReading), renderInline: (text, from, state) => renderSpelling(text, from, state, renderInline) }),
     EditorView.updateListener.of(update => {
       if (!update.docChanged) return;
       spelling.close();

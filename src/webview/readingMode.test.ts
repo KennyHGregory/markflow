@@ -59,3 +59,30 @@ describe('Reading Mode', () => {
     root.remove();
   });
 });
+
+it('renders highlighted code cards and copies exact code without mutating source', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  const text = '```typescript\nconst value: string = "<script>";\n  // indentation\n```\n\n```unknown\n<x onclick="bad()">\n```';
+  const root = document.createElement('article'); root.innerHTML = renderReading(text);
+  decorateReading(root, text, new Set(), vi.fn(), vi.fn());
+  expect(root.querySelectorAll('.code-card')).toHaveLength(2);
+  expect(root.querySelector('.tok-keyword')?.textContent).toBe('const');
+  expect(root.querySelector('script,x')).toBeNull();
+  expect(root.querySelectorAll('.code-language')[1].textContent).toBe('unknown');
+  root.querySelector<HTMLButtonElement>('.code-copy')!.click();
+  await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith('const value: string = "<script>";\n  // indentation\n'));
+  expect(root.querySelector('.code-copy')?.textContent).toBe('Copied');
+});
+
+ it('highlights every language used by the rendering reference, with safe plain-text fallback', () => {
+  const samples = [['javascript', 'const x = 1'], ['python', 'def greet():\n  return "hi"'], ['json', '{"count": 1}'], ['yaml', 'count: 1'], ['sql', 'SELECT * FROM notes'], ['bash', 'echo "$HOME"'], ['diff', '+ added\n- removed'], ['css', 'body { color: red; }'], ['html', '<div>safe</div>']];
+  for (const [language, code] of samples) {
+    const root = document.createElement('div'); root.innerHTML = renderReading('```' + language + '\n' + code + '\n```');
+    expect(root.querySelector('code')?.textContent).toBe(code + '\n');
+    expect(root.querySelector('code span'), language).not.toBeNull();
+  }
+  const root = document.createElement('div'); root.innerHTML = renderReading('```unknown\n<script>alert(1)</script>\n```');
+  expect(root.querySelector('code')?.textContent).toBe('<script>alert(1)</script>\n');
+  expect(root.querySelector('script, code span')).toBeNull();
+ });

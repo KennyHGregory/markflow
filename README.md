@@ -60,6 +60,8 @@ Write **bold ideas**, add *emphasis*, and ==highlight the next step==.
 Continue in [[Design notes|Design notes]] or link to [[Design notes#Outline]].
 ```
 
+Edit Live Preview tables directly in their cells. Hover the bottom or right edge to add a row or column; right-click a cell or click a row number/column letter for table actions. Tab moves between cells and Enter moves down. Visual table edits automatically pad the Markdown columns for readable source. Use Source mode to edit the table Markdown, displayed in a monospace font.
+
 Click a heading or nested-list chevron to fold its contents. Type `[[` to find notes, then `#` to choose a heading. Clicking a missing note link creates it in a trusted workspace. Renaming or moving notes through VS Code updates supported references when the rename setting is enabled.
 
 Leading YAML appears as a Properties panel in rendered modes. **Edit properties** opens its YAML source; direct field editing is not available yet. The filename title above the note renames the file in its current folder. See [note-link behavior](docs/NOTE_LINKS.md) for resolution and rename limits.
@@ -88,7 +90,7 @@ Paste clipboard files/images, drop files, or click **Attach files** in Live Prev
 
 ## Current limitations
 
-- Recursive/block/canvas embeds, remote images, callouts, math, Mermaid, selectable theme presets, and rich Live Preview tables/code cards are not implemented yet. Supported local embeds and codec/size limits are listed in [file embeds](docs/EMBEDS.md).
+- Recursive/block/canvas embeds, remote images, callouts, math, Mermaid, selectable theme presets, and rich Live Preview blocks inside list items are not implemented yet. Live Preview supports document-level tables, nested blockquotes, highlighted code cards with copy buttons, and horizontal rules. Supported local embeds and codec/size limits are listed in [file embeds](docs/EMBEDS.md).
 - Live Preview supports a subset of Markdown rendering; Source exposes the complete file. Highlights and constrained HTML formatting have limited nested-context support.
 - Note navigation is scoped to the current workspace folder, or the note's folder for standalone files. Hover previews, heading-rename updates, and cross-workspace-folder links are not available.
 - Browser-based VS Code and virtual workspaces are outside the current scope.

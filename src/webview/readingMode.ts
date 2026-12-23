@@ -1,3 +1,4 @@
+import { codeCard, hydrateCodeCards } from './codeCards';
 import { analyze, markdown } from '../shared/markdown';
 import { frontmatter, markdownBody } from '../shared/frontmatter';
 import { sanitize } from './sanitize';
@@ -18,12 +19,25 @@ export function renderReading(text: string, embeds = true): string {
     if (token.map && token.nesting === 1) token.attrSet('data-line', String(token.map[0]));
   }
   const properties = frontmatter(text);
-  return (properties ? propertiesCard(properties).outerHTML : '') + sanitize(markdown.renderer.render(tokens, markdown.options, { disableEmbeds: !embeds }));
+  const root = document.createElement('div');
+  root.innerHTML = sanitize(markdown.renderer.render(tokens, markdown.options, { disableEmbeds: !embeds }));
+  // Obtain language labels from parser tokens rather than trusting note HTML classes.
+  const blocks = tokens.filter(token => token.type === 'fence' || token.type === 'code_block');
+  const codeElements = [...root.querySelectorAll<HTMLElement>('pre')];
+  let index = 0;
+  for (const token of blocks) {
+    const pre = codeElements.slice(index).find(element => element.querySelector('code')?.textContent === token.content);
+    if (!pre) continue;
+    index = codeElements.indexOf(pre) + 1;
+    codeCard(pre, token.type === 'fence' ? token.info.trim().split(/\s+/)[0] : '');
+  }
+  return (properties ? propertiesCard(properties).outerHTML : '') + root.innerHTML;
 }
 
 export function renderInline(text: string): string { return sanitize(markdown.renderInline(text)); }
 
 export function decorateReading(root: HTMLElement, text: string, folded: Set<number>, toggle: (line: number) => void, task: (line: number) => void, exists?: (href: string) => boolean) {
+  hydrateCodeCards(root);
   decorateNoteAnchors(root, exists);
   const model = analyze(text);
   for (const fold of model.folds) {
