@@ -1,5 +1,7 @@
 # File embeds
 
+Local file/note/PDF embeds were added in **0.2.0**. See [the versioned changelog](../CHANGELOG.md) for changes since 0.1.0.
+
 MarkFlow implements Obsidian-style local file embeds in **Live Preview** and **Reading Mode**. Add `!` before a wiki link; Source Mode keeps the original syntax visible. Successful embeds display their content without a filename header or generic card frame; notes have no extra padding. PDF viewers retain a toolbar and page backdrop. Native media and PDF page controls remain available. Live Preview reveals the source when the caret touches an embed; clicking a rendered image or non-interactive note preview also moves to its source. Up/Down arrows and Shift+Up/Down stop on adjacent standalone embed lines and reveal their syntax, including consecutive PNG/PDF embeds. Wrapped text rows retain normal vertical movement, and an open autocomplete menu keeps its arrow-key selection. Loading, failed and unsupported embeds retain a labeled card with relevant actions.
 
 | Syntax | Implemented behavior |

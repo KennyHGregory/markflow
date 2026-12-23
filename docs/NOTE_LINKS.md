@@ -1,5 +1,7 @@
 # Note links
 
+Version **0.2.0** expands wiki completion to other regular file types, adds filename/folder filtering and compact file-type suggestions, and fixes immediate Enter acceptance. Note navigation and rename updates remain part of the 0.1.0 foundation; see [the changelog](../CHANGELOG.md).
+
 MarkFlow opens local Markdown notes in its custom editor. HTTP(S) URLs continue to open externally.
 
 | Syntax | Behavior |

@@ -18,6 +18,7 @@ Run from the repository root with Node.js 24 LTS and installed dependencies.
 | `npm run test:embeds` | Host embed resolution, isolated preview-directory grants and live Markdown note updates against real VS Code documents using a captured webview transport |
 | `npm run test:embeds-ui` | Native VS Code webview PNG loading, spaced filenames, sizing, Markdown images, PDF canvas rendering, proportional whole-page fit, zoom without viewer resizing, page entry/list/navigation, rotation, source controls, and arrow-key source entry in both rendered modes; requires `MARKFLOW_VSCODE_EXECUTABLE` |
 | `npm run test:browser` | Build and exercise the webview in headless Chromium, including media embeds, PDF fit/zoom/navigation/rotation/source controls and editor modes; requires a browser executable |
+| `npm run test:tables` | Focused Chrome checks for table cell typing, hover controls, row/column menus, sorting/alignment, source formatting and modes |
 | `npm run test:vscode-ui` | Verify headings, filename-title rename and incoming link updates, wiki navigation, heading reveal and missing-note creation in a real desktop webview; requires `MARKFLOW_VSCODE_EXECUTABLE` |
 | `npm run test:spelling` | Real Code Spell Checker diagnostics, corrections, CRLF offsets, stale action rejection and dictionary updates in a temporary workspace |
 | `npm run test:spelling-ui` | Real spelling UI in both editing modes, correction/dictionary menus, and absence of spelling marks in Reading Mode |
@@ -56,8 +57,8 @@ Remote resources, recursive/block/canvas/search embeds, and PDF text selection/s
 
 ## Current validation
 
-The current milestone passes type checking, bundling, lint, unit/component tests, real-browser interaction checks, and the macOS desktop activation/document lifecycle smoke test. Both the full dependency audit and runtime-only audit reported zero known vulnerabilities at validation time. This does not establish that the extension is vulnerability-free.
+Version 0.2.0 preparation on 2026-12-23 passed type checking, bundling, lint, all 108 unit/component tests, the full Chrome webview suite, the macOS desktop activation/document/synchronization/note-link smoke checks and the embed host checks. Both the full dependency audit and runtime-only audit reported zero known vulnerabilities at validation time. This does not establish that the extension is vulnerability-free.
 
-Release preparation also verified the local-preview VSIX's file inventory and isolated installation. A separate test driver activated the installed extension, exercised all modes, and saved a task edit. Automatic first-open editor selection remains a release check; see [RELEASING.md](RELEASING.md).
+The 0.2.0 release VSIX's inventory and isolated macOS installation were also checked using its real publisher identity. A separate driver verified the installed version, activation, the custom editor, all modes, native document edits/save/undo/redo, PDF assets and license notices. This does not establish full webview typing/undo or automatic first-open association; see [RELEASING.md](RELEASING.md).
 
 Native Chromium/OS spelling, platform coverage beyond macOS, and complete desktop save/undo/redo interactions remain unverified. The Code Spell Checker bridge has real extension and webview coverage. See [FEATURES.md](FEATURES.md) for feature status and limits.

@@ -2,7 +2,7 @@
   "name": "markflow-markdown",
   "displayName": "MarkFlow Markdown",
   "description": "Markdown editing with Live Preview, Reading Mode, and collapsible outlines.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "KennyGregory",
   "private": true,
   "preview": true,

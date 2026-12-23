@@ -2,7 +2,7 @@
 
 A calmer way to write Markdown in VS Code. Edit in Live Preview, connect notes with wiki links, fold outlines, and check off tasks without leaving your editor.
 
-**Initial preview · 0.1.0** — MarkFlow is under active development. macOS has desktop test coverage; Windows and Linux still need validation. See [current limitations](#current-limitations) before using it for important notes.
+**Preview · 0.2.0** — MarkFlow is under active development. macOS has desktop test coverage; Windows and Linux still need validation. See [current limitations](#current-limitations) before using it for important notes.
 
 ![MarkFlow Live Preview showing Properties, formatted text, nested tasks, and note links](media/live-preview.png)
 
@@ -21,6 +21,17 @@ A calmer way to write Markdown in VS Code. Edit in Live Preview, connect notes w
 - **Add emphasis.** Use headings, bold, italic, strikethrough, inline code, highlights, and constrained HTML text formatting.
 - **Check spelling.** Use installed Code Spell Checker diagnostics, suggestions, and dictionary actions in both editing modes.
 - **Keep ordinary Markdown files.** Notes remain VS Code text documents, with native dirty state, saving, and version checks to protect conflicting drafts.
+
+## New in 0.2.0
+
+Changes since 0.1.0 include:
+
+- **Visual table editing:** Editable cells, row/column labels, slim hover add buttons, context menus, sorting/alignment, keyboard navigation, compact spacing and automatically aligned Markdown source.
+- **Richer Live Preview blocks:** Nested blockquotes, horizontal rules and code cards with language badges, Copy buttons and bundled syntax colors. Code keeps its rounded box, monospace text and highlighting while editing.
+- **Local embeds and attachments:** Images, audio/video, Markdown note/heading previews and bundled PDF viewing with page navigation, fit/zoom, rotation and source controls. Paste/drop/picker imports use configurable folders and filename-only references.
+- **All-file wiki completion:** Filename/folder filtering, compact file-type suggestions, current-file exclusion and immediate Enter/Tab acceptance.
+
+See [the 0.2.0 changelog](CHANGELOG.md) for the full changes and [feature status](docs/FEATURES.md) for verification limits.
 
 ## Get started
 

@@ -2,13 +2,17 @@
 
 The imported experiment documentation described a completed extension. This repository starts with a new implementation. Only the items under the current milestone below have been built and tested here.
 
-## Current milestone: desktop editor foundation
+## Current version: 0.2.0 preview
 
 The Marketplace display name is **MarkFlow Markdown**. The extension manifest uses `media/icon.png`, a 256×256 charcoal-and-lavender MarkFlow monogram, for its extension/Marketplace icon. See [icon generation details](ICON.md).
 
-The initial `0.1.0` package uses the regular release channel with a Preview label. The owner reported that manual testing of the packaged VSIX passed; automatic first-open editor association was not separately confirmed. The initial changelog is dated 2026-12-22; Marketplace publication remains pending.
+Version **0.2.0**, prepared on **2026-12-23**, includes all changes since 0.1.0: visual table editing and formatted Markdown source, rich Live Preview blocks, code cards that retain styling while editing, local file/note/PDF embeds, attachment imports/storage settings, and all-file/path wiki completion. See [CHANGELOG.md](../CHANGELOG.md) for the complete versioned changes. The regular release channel and Preview label remain configured; preparation does not imply publication.
 
-Release preparation keeps version `0.1.0` and marks the Marketplace listing as a Preview. The manifest includes Kenny Gregory's author attribution and public GitHub repository/issue links. The README includes real desktop webview screenshots. Packaging uses bundled runtime files, generated third-party notices, and an explicit file allowlist. An isolated local-preview VSIX passed installed-extension activation, all modes, task editing and save checks on macOS through an explicit test driver; automatic first-open editor selection remains a release check. See [RELEASING.md](RELEASING.md). The manifest sets publisher `KennyGregory`, giving the extension the identity `KennyGregory.markflow-markdown`; Marketplace publication remains pending. MarkFlow uses MIT terms with the Commons Clause restriction; see the root LICENSE.
+The prior 0.1.0 changelog is dated 2026-12-22. The owner reported that its packaged VSIX passed manual testing; that report does not validate the 0.2.0 artifact. Existing macOS desktop checks and the feature-specific verification limits below remain distinct from release-package validation.
+
+The 0.2.0 VSIX passed an isolated macOS installed-package smoke test for its version/identity, activation, custom editor, three modes, native document edits/save/undo/redo, PDF assets and notices. The 108 unit/component tests, full Chrome suite, desktop synchronization/note-link checks and embed host checks also passed; both dependency audits reported zero known vulnerabilities. Full webview typing/undo, native clipboard/imports and cross-platform limits remain as recorded below.
+
+The manifest uses Kenny Gregory's author attribution and publisher `KennyGregory`, giving the extension the identity `KennyGregory.markflow-markdown`. Packaging uses bundled runtime files, generated third-party notices and an explicit file allowlist. The README includes actual desktop webview screenshots. MarkFlow uses MIT terms with the Commons Clause restriction; see the root LICENSE and [RELEASING.md](RELEASING.md).
 
 | Area | Implemented behavior | Verification |
 | --- | --- | --- |
