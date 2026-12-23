@@ -83,7 +83,7 @@ Aliases inherit the canonical type's color and icon. Nested callout fills visibl
 
 1. Establish shared theme tokens for background, foreground, muted text, border, code surface, link, tag, checkbox, highlight and each callout family. Preserve the visible cursor behavior in both editing modes.
 2. Match existing primitives first: typography, heading scale, links, tasks, list spacing, dividers and code surfaces. Keep the approved toolbar order: line numbers on the left, mode buttons on the right.
-3. Add parser/rendering features separately with source mappings: highlights, callouts, properties, wiki links, images, styled HTML and math. CSS alone cannot make the current renderer support these constructs.
+3. Extend parser/rendering features with source mappings. Highlights, Properties display, wiki links and constrained styled HTML are implemented; callouts, inline images and math remain planned. CSS alone cannot add missing parser/rendering support. See [FEATURES.md](FEATURES.md) for exact support and verification limits.
 4. Compare Live Preview and Reading Mode using the same Markdown. In Live Preview, compare both rendered and active-syntax states; the second screenshot set includes an active H1 marker.
 5. Recheck caret visibility, selection, focus indicators and contrast in dark, light and high-contrast modes. Define light-theme tokens separately; these references only establish a dark-theme target.
 

@@ -6,7 +6,7 @@
 
 **Progress:** The initial desktop foundation has been built: three modes, versioned document synchronization, basic Live Preview, HTTP(S) hyperlinks, heading/list folding, task checkboxes, line-number configuration, YAML Properties display, highlights and constrained HTML text formatting. Dark content styling now follows the supplied references. Automated component/browser checks and a macOS desktop activation/document smoke test pass. Windows/Linux and full desktop editing lifecycle verification remain pending. [FEATURES.md](FEATURES.md) is the source of truth for implemented behavior; requirements below describe the target product.
 
-The rendered views also include an editable filename title above Properties/content. Renaming uses a validated same-folder VS Code file operation after pending text edits complete; the title is independent of Markdown headings and YAML properties. Note links now include workspace indexing, wiki/relative navigation, aliases, heading targets, autocomplete, safe missing-note creation, and link updates during VS Code renames/moves. See [NOTE_LINKS.md](NOTE_LINKS.md) for scope and limits.
+The rendered views also include an editable filename title above Properties/content. Renaming uses a validated same-folder VS Code file operation after pending text edits complete; the title is independent of Markdown headings and YAML properties. Note links now include workspace indexing, wiki/relative navigation, aliases, heading targets, autocomplete, safe missing-note creation, and link updates during VS Code renames/moves. Attachments now support clipboard-file/image saving, drag-and-drop and a file picker, configurable storage defaulting to a local `attachments` subfolder, workspace-wide unique filenames, and filename-only wiki links. Wiki autocomplete includes other regular files of every type, excludes the current file, accepts Enter/Tab, filters by filename or path, and uses a compact filename/folder menu. See [NOTE_LINKS.md](NOTE_LINKS.md) and [FEATURES.md](FEATURES.md) for scope and verification limits.
 
 ---
 
@@ -45,18 +45,16 @@ Standard CommonMark / GFM plus Obsidian-flavored extensions:
 - Support for custom CSS snippets (optional / later phase).
 
 ### 1.5 Attachments & Pasted Media
-- Configurable default attachment location (mirroring Obsidian's *Default location for new attachments*):
-  - Workspace / vault root
-  - Specific folder (e.g., `attachments/` or `assets/`)
-  - Same folder as current file
-  - Subfolder under current folder (e.g., `./attachments`) **(Default)**
-- Pasting an image from the clipboard automatically saves the file to the configured location with a clean filename and inserts the link (`![[pasted-image-...png]]` or standard Markdown `![...](...)` depending on link style setting).
+- **Implemented:** Paste clipboard files/images exposed to the webview, drop files onto an open editing-mode note, or use **Attach files** to copy files and insert filename-only wiki links such as `[[report.pdf]]`.
+- **Implemented storage:** Workspace root, specified workspace-relative folder, current note folder, or a subfolder under the note folder. The default is a subfolder named `attachments`.
+- **Implemented collision handling:** Scan filenames across the current workspace folder recursively, compare case-insensitively, and add numeric suffixes. Concurrent MarkFlow imports are serialized per root. Filename links resolve within that same tree; existing duplicates show a picker.
+- **Verification limits:** Storage, payload, path/symlink and simulated drop/paste tests pass. Native desktop import/picker checks remain pending. See [FEATURES.md](FEATURES.md).
+- **Still planned:** Inline image previews, image/wiki embeds, attachment rename-link updates and selectable link formats.
 
 ### 1.6 Wiki Links & Navigation
-- Click / `Ctrl+Click` to open linked note (creating it if it doesn't exist yet, or prompting).
-- Autocomplete suggestions when typing `[[` (matching workspace Markdown files and headings).
-- Hover preview for `[[Wiki Links]]` (optional / Phase 2).
-- Automatic link updates when renaming/moving files.
+- **Implemented:** Wiki/Markdown note navigation, aliases, heading targets, safe missing-note creation and note-reference updates during VS Code renames/moves.
+- **Implemented autocomplete:** Other regular files throughout the folder structure, excluding the current document; Markdown heading suggestions; Enter/Tab selection; filename and folder/path filtering, including `./` and `../`; compact filename/folder rows, file-type icons/badges and long-name truncation.
+- **Still planned:** Hover previews, heading-rename updates, reference-style/HTML-link rewrites, and cross-workspace-folder navigation.
 
 ---
 
@@ -76,18 +74,23 @@ Standard CommonMark / GFM plus Obsidian-flavored extensions:
 3. Attachment previews and embeds. Clipboard-file/image saving, drop/picker imports, configurable storage and path/payload safeguards are implemented using filename-only wiki file links; inline image rendering remains pending.
 4. Rich Live Preview blocks, selectable themes, callouts, direct property-field editing, and offline math. Properties display, highlights and constrained HTML formatting have already been added in response to showcase rendering feedback.
 
-The MVP checklist below is the target scope, not a completion checklist.
+### Additional implemented features
 
-### MVP (v0.1)
-- **Editor Modes:** Live Preview (default), Source Mode, Reading Mode, and quick mode switching
-- **Core Syntax:** CommonMark/GFM, `==highlight==`, `%%comments%%`, `[[wiki links]]`, `![[image.png]]` (with optional `|width`)
-- **Interactive Checkboxes:** Click `- [ ]` in Live Preview & Reading Mode to toggle `[x]`
-- **Clickable Hyperlinks:** Open Markdown link destinations, including links whose label is the URL itself
-- **List Folding:** Heading-style collapse/expand controls for nested ordered lists, unordered lists, and checklists
-- **Wiki Link Essentials:** `[[` autocomplete, click to open/create note, and **auto-update links on file rename/move**
-- **Spell Check:** Reliable spell check across both Live Preview and Source Mode
-- **Theming:** Theme setting with Obsidian-inspired default styling (light/dark aware)
-- **Attachments:** Configurable default folder for pasted images/attachments
+- Editable filename title, YAML Properties display/source editing, highlights and constrained HTML text formatting.
+- Wiki/Markdown note navigation, heading targets, indexing, safe creation and note-reference updates during VS Code file/folder renames.
+- All-file wiki autocomplete excluding the current file, filename/path filtering, Enter/Tab acceptance, and the compact filename/folder popup.
+- Attachment paste/drop/picker imports, four storage choices with an `attachments` subfolder default, workspace-wide filename collision handling, filename-only wiki links and basename lookup.
+- Code Spell Checker diagnostics, suggestion menus, corrections and dictionary actions in editing modes.
+
+Implemented does not imply complete platform or native-interaction verification. The verification columns in [FEATURES.md](FEATURES.md) record those limits.
+
+### Remaining MVP targets
+
+- Image previews and `![[image.png|width]]` embeds; attachment rename-link updates and link-style selection.
+- Rich Live Preview parity for tables, blockquotes, code cards and horizontal rules.
+- Hidden/dimmed `%%comments%%` and other unfinished syntax described in [FEATURES.md](FEATURES.md).
+- Selectable theme presets and the proposed theme setting.
+- Remaining desktop save/undo/redo, accessibility, IME, large-note and cross-platform validation.
 
 ### Phase 2
 - **Callouts / Admonitions:** `> [!NOTE]`, `> [!WARNING]`, collapsible callouts (`> [!INFO]-`)
@@ -119,9 +122,9 @@ The installed Code Spell Checker extension is the spelling engine. MarkFlow uses
 2. **Native Chromium Spellcheck (experimental, deferred):** Evaluate desktop support before enabling it; scope it off inside code/URLs if supported. Code Spell Checker remains the accepted baseline.
 
 ### 3.3 Links & Attachments
-- **Default Link Format:** `[[Wiki Links]]` by default (`[[Note]]`, `[[Note|Alias]]`, `[[Note#Heading]]`, `![[image.png]]`).
+- **Implemented wiki links:** `[[Note]]`, `[[Note|Alias]]`, `[[Note#Heading]]` and attachment links such as `[[report.pdf]]`. Image/wiki-embed rendering and selectable link formats remain planned.
 - **Link Resolution & Auto-Update:**
-  - Maintain a lightweight workspace index of `.md` files and headings.
+  - Implemented: a Markdown note/heading index plus a trusted host-side list of regular files for completion. Non-Markdown file contents are not read for indexing. Relative paths refresh on file creation/deletion/rename events. Filename/path queries narrow the popup; current-file suggestions are excluded.
   - Implemented: `vscode.workspace.onWillRenameFiles` supplies text edits before VS Code file/folder renames and moves. Wiki, note-embed and inline Markdown destinations preserve labels/fragments and use rewritten relative paths. The filesystem index refreshes afterward. This includes title-field renames; external filesystem renames only refresh the index.
   - Host-side scope and realpath checks constrain local note navigation/creation. Missing notes use WorkspaceEdit creation without overwrite and require workspace trust. The webview receives relative filenames/headings, not arbitrary filesystem authority.
 - **Attachments:**
@@ -136,21 +139,29 @@ The installed Code Spell Checker extension is the spelling engine. MarkFlow uses
 
 ---
 
-## 4. Planned Settings (`markflow.*`)
+## 4. Settings (`markflow.*`)
+
+### Implemented and registered
 
 | Setting | Default | Options / Description |
 | :--- | :--- | :--- |
-| `markflow.defaultMode` | `"livePreview"` | `"livePreview"` \| `"source"` \| `"reading"` |
-| `markflow.theme` | `"obsidian"` | `"obsidian"` (auto light/dark), `"obsidian-dark"`, `"obsidian-light"`, `"vscode"` |
-| `markflow.attachments.location` | `"subfolder"` | `"subfolder"` \| `"workspace"` \| `"folder"` \| `"currentFolder"` |
-| `markflow.attachments.subfolder` | `"attachments"` | Implemented: relative path beneath the current note folder for `"subfolder"` |
-| `markflow.attachments.folder` | `"attachments"` | Implemented: workspace-relative path for `"folder"` |
-| `markflow.links.autoUpdateOnRename` | `true` | Automatically update `[[wiki links]]` when `.md` files are renamed/moved |
-| `markflow.spellcheck.native` | `true` | Enable Chromium/OS spellcheck in editor (in addition to VS Code diagnostics) |
+| `markflow.defaultMode` | `"livePreview"` | `"livePreview"`, `"source"`, `"reading"` |
+| `markflow.lineNumbers` | `false` | Show line numbers in editing modes |
+| `markflow.attachments.location` | `"subfolder"` | `"subfolder"`, `"workspace"`, `"folder"`, `"currentFolder"` |
+| `markflow.attachments.subfolder` | `"attachments"` | Relative path beneath the current note folder for `"subfolder"` |
+| `markflow.attachments.folder` | `"attachments"` | Workspace-relative path for `"folder"` |
+| `markflow.links.autoUpdateOnRename` | `true` | Update supported note references during VS Code file/folder renames and moves |
+
+### Proposed, not registered
+
+| Setting | Proposed default | Purpose |
+| :--- | :--- | :--- |
+| `markflow.theme` | `"obsidian"` | Selectable Obsidian-style or VS Code theme presets |
+| `markflow.spellcheck.native` | `true` | Optional native Chromium/OS spelling, subject to desktop verification |
 
 ---
 
 ## 5. Next Planning Steps
 - Continue desktop lifecycle and cross-platform validation; spelling diagnostics and code actions are implemented.
-- Keep README, FEATURES and SECURITY aligned with verified progress. Planned settings above must not be advertised as available until registered and implemented.
+- Keep README, FEATURES and SECURITY aligned with verified progress. Only settings under **Implemented and registered** are available; proposed settings remain future work.
 

@@ -13,7 +13,8 @@ A calmer way to write Markdown in VS Code. Edit in Live Preview, connect notes w
 - **Write in three modes.** Live Preview renders basic formatting inline and reveals source markers as you edit. Source shows every character. Reading presents the rendered note.
 - **Fold your outline.** Collapse headings and nested ordered, unordered, and task lists. Fold state is shared between Live Preview and Reading for the open editor.
 - **Work with tasks.** Click checkboxes in Live Preview or Reading to update the Markdown file.
-- **Connect notes.** Follow wiki and relative Markdown links, use aliases and heading targets, and find notes with `[[` autocomplete. Create missing notes in trusted workspaces.
+- **Connect notes and files.** Follow wiki and relative Markdown links, use aliases and heading targets, and find other notes or attachments with `[[` autocomplete. Filter by filename or folder/path; Enter or Tab accepts the highlighted item. The current file is excluded. Create missing notes in trusted workspaces.
+- **Add attachments.** Paste, drop, or pick files to copy them into the configured folder (default: a local `attachments` subfolder), with filename-only wiki links and workspace-wide name collision checks.
 - **Rename with confidence.** Edit the filename title or rename/move through VS Code to update supported note references automatically.
 - **View Properties.** See leading YAML as a Properties panel, with tags, lists, and booleans. Edit the original YAML from Live Preview.
 - **Add emphasis.** Use headings, bold, italic, strikethrough, inline code, highlights, and constrained HTML text formatting.
